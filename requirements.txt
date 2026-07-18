@@ -1,0 +1,11 @@
+# paper_agent backend 依赖
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-dotenv>=1.0
+openai>=1.30            # 兼容 kspmas OpenAI 风格接口（LLM/embedding/rerank）
+requests>=2.31
+pymysql>=1.1
+qdrant-client>=1.9
+langfuse>=2.0
+langgraph>=0.1
+arxiv>=2.1

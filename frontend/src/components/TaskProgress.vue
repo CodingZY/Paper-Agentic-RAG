@@ -1,0 +1,67 @@
+<script setup lang="ts">
+// 共享任务进度区：按 kind 过滤全局任务，跨页保留（stores/tasks）
+import { computed } from 'vue'
+import { useTasks, clearTask, clearDone } from '../stores/tasks'
+
+const props = defineProps<{ kinds: string[]; compact?: boolean }>()
+const emit = defineEmits<{ done: [] }>()
+
+const tasks = useTasks()
+const visible = computed(() =>
+  tasks.items.filter(t => props.kinds.includes(t.kind)))
+
+const UPLOAD_STAGES = ['queued', 'parsing', 'analyzing', 'extracting', 'chunking', 'embedding', 'done']
+const ARXIV_STAGES = ['queued', 'downloading', 'ingesting', 'done']
+function stages(kind: string) {
+  return kind === 'arxiv_download' ? ARXIV_STAGES : UPLOAD_STAGES
+}
+function stageIndex(kind: string, s: string) {
+  const arr = stages(kind)
+  const i = arr.indexOf(s)
+  return i < 0 ? 0 : i
+}
+function alertType(t: any) {
+  if (t.status === 'failed') return 'error'
+  if (t.status === 'done') return 'success'
+  return 'info'
+}
+// arxiv 下载入库清单：results = [{filename, paper_id, title, skipped, chunks, error}]
+function ingested(t: any) {
+  return (t.results || []).filter((r: any) => r && r.paper_id)
+}
+</script>
+
+<template>
+  <div v-if="visible.length" style="margin-bottom:12px">
+    <div style="display:flex;justify-content:flex-end;margin-bottom:4px">
+      <el-button text size="small" @click="clearDone">清除已完成</el-button>
+    </div>
+    <el-alert v-for="t in visible" :key="t.task_id" :type="alertType(t)" :closable="false"
+      style="margin-bottom:8px">
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <el-tag size="small" :type="t.kind==='upload'?'primary':'warning'">
+          {{ t.kind === 'upload' ? '📤 上传' : '🔍 arxiv 下载' }}
+        </el-tag>
+        <span v-if="t.label" style="font-size:12px;color:#909399;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ t.label }}</span>
+        <el-steps v-if="!compact" :active="stageIndex(t.kind, t.stage)" align-center
+          finish-status="success" style="min-width:520px" :simple="true">
+          <el-step v-for="s in stages(t.kind).slice(1)" :key="s" :title="s" />
+        </el-steps>
+        <span style="font-size:13px;color:#606266;flex:1">{{ t.msg || t.stage }}</span>
+        <el-button text size="small" @click="clearTask(t.task_id)">清除</el-button>
+      </div>
+      <!-- arxiv 下载入库清单：下载后放到哪 -->
+      <div v-if="t.kind === 'arxiv_download' && t.status === 'done' && ingested(t).length"
+        style="margin-top:8px;border-top:1px dashed #dcdfe6;padding-top:6px">
+        <div style="font-size:12px;color:#606266;margin-bottom:4px">
+          已入库 {{ ingested(t).length }} 篇 →
+          <router-link to="/papers" style="color:#409eff">去论文库查看</router-link>
+        </div>
+        <div v-for="(r, i) in ingested(t)" :key="i" style="font-size:12px;margin:2px 0;color:#303133">
+          <router-link :to="`/papers`" style="color:#409eff">[{{ r.paper_id }}]</router-link>
+          {{ r.title || r.filename }}<span style="color:#909399"> · {{ r.chunks ?? 0 }} chunks</span>
+        </div>
+      </div>
+    </el-alert>
+  </div>
+</template>

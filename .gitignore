@@ -1,0 +1,56 @@
+# ===== 密钥 / 敏感配置（绝不可提交）=====
+.env
+.env.*
+*.key
+*.pem
+secrets/
+
+# ===== Python 缓存 =====
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+
+# ===== 虚拟环境 =====
+.venv/
+venv/
+env/
+env.bak/
+
+# ===== 测试 / 类型检查缓存 =====
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ===== 运行时数据 / 输出（数据非代码，不入库）=====
+# MinerU 解析输出（markdown + 图片）
+paper_md/
+# 下载的论文 PDF
+paper_pdf/
+# 问答 / 导出等运行时输出
+output/
+outputs/
+
+# ===== 前端 =====
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+*.local
+
+# ===== 日志 / 临时 =====
+*.log
+logs/
+*.tmp
+*.swp
+*.swo
+
+# ===== IDE / OS =====
+.idea/
+.vscode/
+*.code-workspace
+.DS_Store
+Thumbs.db
+desktop.ini
