@@ -36,7 +36,9 @@ COS_THRESHOLD = 0.55           # 连边阈值：weight≥此值才连边（case2
 TOP_K_ENTITY = 3               # entity_cos 取 top-3 实体对均值；同时即 shared_entities tooltip
 # v2.1 B2：paper_cos 下限门。有 paper_cos 且 < floor → 跨主题论文，即使 entity_cos 高也断
 # （防通用术语如 'language model'/'transformer' 跨域抬高 entity_cos 误连；None 不卡防孤立）
-PAPER_COS_FLOOR = 0.4
+# v2.1 C 网格校准：真实 case2 上正样本(家族)paper_cos≥0.662、负样本(MemGPT跨主题)paper_cos≤0.428，
+# 0.45 居中分隔。校准脚本 backend/tests/calibrate_graph_v21.py。
+PAPER_COS_FLOOR = 0.45
 
 # ---- 旧 Dice 阈值（仅旧合成单测/注释历史；B3 后真实建图走上面 COS_THRESHOLD/SEMANTIC_ALPHA）----
 MIN_ENTITY_OVERLAP = 2     # [已废弃] B3 丢弃 shared_count 计数门，保留仅为旧引用兼容
