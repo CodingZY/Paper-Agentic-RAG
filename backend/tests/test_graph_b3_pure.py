@@ -172,3 +172,64 @@ def test_score_pair_identical_entities_full_weight():
     res = graph.score_pair(ents, ents, paper_cos=1.0, alpha=0.5)
     assert res["entity_cos"] == pytest.approx(1.0)
     assert res["weight"] == pytest.approx(1.0)
+
+
+# ============================================================
+# B2 paper_cos 下限门（evaluate_pair）：跨主题论文即使 entity_cos 高也断
+# 模拟现实：MemGPT↔检测论文 paper_cos≈0.35 主题不相关却因通用术语 entity_cos 抬高误连
+# ============================================================
+def _node(pid, ent_names, ent_vec_map):
+    """合成 graph_node（注入实体向量 cache，避 Qdrant）。"""
+    return {"paper_id": pid, "top_entities": [{"name": n} for n in ent_names]}
+
+
+def test_evaluate_pair_paper_cos_floor_blocks_cross_topic():
+    """paper_cos 低于 floor（主题不相关）→ 即使 entity_cos 高也断（返回 None）。
+
+    模拟 MemGPT(LLM/记忆) ↔ 检测论文：实体都含通用词（language model/transformer/attention）
+    抬高 entity_cos≈1.0，但 abstract 向量不相关 paper_cos≈0.35 → 主题真不相关 → 断。
+    """
+    # 三对通用术语向量高度相似（抬 entity_cos 到 1.0）
+    v = [1.0, 0.0]
+    a = _node(1, ["language model", "transformer", "attention"], None)
+    b = _node(2, ["large language models", "encoder", "self-attention"], None)
+    cache = {"language model": v, "large language models": [0.99, 0.14],
+             "transformer": v, "encoder": [0.98, 0.2],
+             "attention": v, "self-attention": [0.97, 0.24]}
+    abs_cache = {1: [1.0, 0.0], 2: [0.3, 0.95]}   # paper_cos≈0.30（主题不相关）
+    # 关门（floor=None）→ weight 高 → 连；默认 floor=0.4 → paper_cos<floor 断
+    assert graph.evaluate_pair(a, b, cos_threshold=0.55, alpha=0.5,
+                              paper_cos_floor=None,
+                              ent_cache=cache, abs_cache=abs_cache) is not None
+    assert graph.evaluate_pair(a, b, cos_threshold=0.55, alpha=0.5,
+                              paper_cos_floor=0.4,
+                              ent_cache=cache, abs_cache=abs_cache) is None
+
+
+def test_evaluate_pair_paper_cos_floor_allows_related():
+    """paper_cos 高于 floor（主题相关）→ 正常连。模拟 DetCLIP 家族 paper_cos≈0.77。"""
+    shared_vec = [1.0, 0.0]
+    a = _node(1, ["detclip", "coco"], None)
+    b = _node(2, ["detclipv2", "coco"], None)
+    cache = {"detclip": shared_vec, "detclipv2": [0.95, 0.3], "coco": shared_vec}
+    abs_cache = {1: [1.0, 0.0], 2: [0.8, 0.6]}   # cos≈0.98 → 高
+    r = graph.evaluate_pair(a, b, cos_threshold=0.55, alpha=0.5,
+                           paper_cos_floor=0.4,
+                           ent_cache=cache, abs_cache=abs_cache)
+    assert r is not None and r["weight"] >= 0.55
+
+
+def test_evaluate_pair_paper_cos_none_not_blocked_by_floor():
+    """paper_cos=None（缺 abstract 向量）→ 不卡 floor 门，靠 A1 回退 entity_cos 判断。
+
+    防止 B2 误伤缺向量的论文（如 DetCLIPv3 缺 abstract 向量但仍应靠 entity_cos 连家族）。
+    """
+    shared_vec = [1.0, 0.0]
+    a = _node(1, ["detclipv2", "coco"], None)
+    b = _node(2, ["detclipv2", "coco"], None)
+    cache = {"detclipv2": shared_vec, "coco": shared_vec}
+    abs_cache = {1: [1.0, 0.0], 2: None}   # 一侧缺 → paper_cos=None
+    r = graph.evaluate_pair(a, b, cos_threshold=0.55, alpha=0.5,
+                           paper_cos_floor=0.4,
+                           ent_cache=cache, abs_cache=abs_cache)
+    assert r is not None   # paper_cos=None 不卡门，entity_cos=1.0 → 连

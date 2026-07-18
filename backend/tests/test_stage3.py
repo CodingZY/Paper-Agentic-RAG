@@ -299,12 +299,15 @@ def test_t3_4_shared_shape_and_missing_boundaries(world):
     assert ov_ae["shared_entities"] == []
     assert graph.evaluate_pair(nodes[A], nodes[E]) is not None, "缺实体应单凭 paper_cos 连边"
 
-    # F 缺 abstract 向量 → paper_cos=None → weight=0 → 该对跳过不连边
+    # F 缺 abstract 向量 → paper_cos=None → A1 回退 entity_cos（F 实体=OVOD/VLM/CLIP 是 A 子集，
+    # entity_cos=1.0）→ weight 回退 1.0 → 仍连边（修正旧 bug：缺向量不该判 weight=0 孤立）。
+    # 注：paper_cos=None 不卡 B2 floor 门（防缺向量孤立），故 evaluate_pair 仍连。
     assert nodes[F]["top_entities"], "F 应有实体"
     ov_af = graph.pair_overlap(nodes[A], nodes[F])
     assert ov_af["paper_cos"] is None
-    assert ov_af["weight"] == 0.0
-    assert graph.evaluate_pair(nodes[A], nodes[F]) is None, "F 缺 abstract 向量不应连边"
+    assert ov_af["entity_cos"] == pytest.approx(1.0)
+    assert ov_af["weight"] == pytest.approx(1.0)          # A1 回退 entity_cos
+    assert graph.evaluate_pair(nodes[A], nodes[F]) is not None, "F 缺 abstract 但实体强相关应连边"
 
     # shared_entities 为 top-3 语义对，每项 {a,b,cos}
     ov_ab = graph.pair_overlap(nodes[A], nodes[B])
