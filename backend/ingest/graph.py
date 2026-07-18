@@ -118,13 +118,17 @@ def _aggregate_entity(pair_scores: List[Dict[str, Any]],
 
 def _combine_weight(paper_cos: Optional[float], entity_cos: Optional[float],
                     alpha: float) -> float:
-    """weight = α·paper_cos + (1-α)·entity_cos。
+    """weight = α·paper_cos + (1-α)·entity_cos（v2.1 A1 对称回退）。
 
-    - paper_cos 缺失（无 abstract 向量）→ 0.0（该对跳过不连边）；
-    - entity_cos 缺失（一侧无实体/无实体向量）→ 回退 paper_cos（"单凭论文级连边"）。
+    - 双侧都缺（None/None）→ 0.0（无任何信号，跳过）；
+    - 仅一侧缺 → 回退另一侧（paper_cos 缺→用 entity_cos；entity_cos 缺→用 paper_cos）；
+      对称回退修正旧 bug：旧版 paper_cos=None 直接归 0，导致缺 abstract 向量的论文即使
+      entity_cos=1.0 也孤立（如 DetCLIPv3↔DetCLIPv2 实体完美匹配却被判 weight=0）。
     """
-    if paper_cos is None:
+    if paper_cos is None and entity_cos is None:
         return 0.0
+    if paper_cos is None:
+        return float(entity_cos)
     if entity_cos is None:
         return float(paper_cos)
     return alpha * float(paper_cos) + (1.0 - alpha) * float(entity_cos)
@@ -282,7 +286,8 @@ def build_edges(paper_ids: Optional[Iterable[int]] = None,
             va, vb = abs_cache.get(pa), abs_cache.get(pb)
             paper_cos = _cosine(va, vb) if (va and vb) else None
             if va is None or vb is None:
-                logger.warning("build_edges: paper %s↔%s 缺 abstract 向量，该对跳过", pa, pb)
+                # v2.1 A1：缺 abstract 向量不再跳过，weight 回退 entity_cos（仍可连边）
+                logger.info("build_edges: paper %s↔%s 缺 abstract 向量，weight 回退 entity_cos", pa, pb)
             ents_a = _entity_vec_pairs(a, cache=ent_cache)
             ents_b = _entity_vec_pairs(b, cache=ent_cache)
             res = score_pair(ents_a, ents_b, paper_cos, alpha)

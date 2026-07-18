@@ -96,7 +96,9 @@ def test_aggregate_empty():
 
 
 # ============================================================
-# _combine_weight：α·paper + (1-α)·entity；entity 缺失→回退 paper；paper 缺失→0
+# _combine_weight：α·paper + (1-α)·entity；entity 缺失→回退 paper；paper 缺失→回退 entity
+# （v2.1 A1 修正：paper_cos=None 不再归 0，对称回退 entity_cos。
+#   旧 bug：493 缺 abstract 向量 → paper_cos=None → 即使 entity_cos=1.0 也 weight=0 → 孤立）
 # ============================================================
 def test_combine_weight_blend():
     assert graph._combine_weight(0.9, 0.8, alpha=0.5) == pytest.approx(0.85)
@@ -109,9 +111,15 @@ def test_combine_weight_entity_missing_falls_back_to_paper():
     assert graph._combine_weight(0.9, None, alpha=0.1) == pytest.approx(0.9)
 
 
-def test_combine_weight_paper_missing_is_zero():
-    # 缺 abstract 向量 → weight=0（该对跳过不连边）
-    assert graph._combine_weight(None, 0.8, alpha=0.5) == 0.0
+def test_combine_weight_paper_missing_falls_back_to_entity():
+    # A1：缺 abstract 向量 → paper_cos=None → 回退 entity_cos（对称于 entity→paper 回退）
+    assert graph._combine_weight(None, 0.8, alpha=0.5) == pytest.approx(0.8)
+    assert graph._combine_weight(None, 0.8, alpha=0.1) == pytest.approx(0.8)
+    # α 不影响回退路径
+
+
+def test_combine_weight_both_missing_is_zero():
+    # 两侧都缺 → 无任何信号 → 0（该对跳过）
     assert graph._combine_weight(None, None, alpha=0.5) == 0.0
 
 
@@ -147,11 +155,14 @@ def test_score_pair_missing_entities_uses_paper_cos():
     assert res["shared_entities"] == []
 
 
-def test_score_pair_missing_paper_cos_is_zero():
+def test_score_pair_missing_paper_cos_falls_back_to_entity():
+    # A1：paper_cos=None（缺 abstract 向量）→ 回退 entity_cos，不再 weight=0
     ents_a = [("x", [1.0, 0.0])]
     ents_b = [("x", [1.0, 0.0])]
     res = graph.score_pair(ents_a, ents_b, paper_cos=None, alpha=0.5)
-    assert res["weight"] == 0.0
+    # 实体对 (x,x) cos=1.0 → entity_cos=1.0 → weight 回退到 entity_cos=1.0
+    assert res["entity_cos"] == pytest.approx(1.0)
+    assert res["weight"] == pytest.approx(1.0)
 
 
 def test_score_pair_identical_entities_full_weight():
