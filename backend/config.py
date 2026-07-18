@@ -48,6 +48,12 @@ class Settings:
     # --- MinerU ---
     mineru_api: str
 
+    # --- Tracing (langfuse) ---
+    tracer_backend: str             # auto | langfuse | inprocess
+    langfuse_base_url: str
+    langfuse_public_key: str
+    langfuse_secret_key: str
+
     # --- 目录 ---
     project_root: Path
     paper_md_dir: Path             # MinerU 解析出的 md 落盘目录
@@ -86,6 +92,10 @@ def get_settings() -> Settings:
         mysql_db=os.getenv("MYSQL_DB", "research_agent_db"),
         qdrant_url=os.getenv("QDRANT_URL", "http://localhost:6333"),
         mineru_api=os.getenv("MINERU_API", "http://localhost:8000"),
+        tracer_backend=os.getenv("TRACER_BACKEND", "auto"),
+        langfuse_base_url=os.getenv("LANGFUSE_BASE_URL", "http://localhost:3000"),
+        langfuse_public_key=os.getenv("LANGFUSE_PUBLIC_KEY", ""),
+        langfuse_secret_key=os.getenv("LANGFUSE_SECRET_KEY", ""),
         project_root=root,
         paper_md_dir=root / "paper_md",
         paper_pdf_dir=root / "paper_pdf",
