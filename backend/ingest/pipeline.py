@@ -35,13 +35,14 @@ def _is_complete(paper_id: int) -> bool:
 
 
 def ingest_local_file(path, force: bool = False,
-                       on_stage: Optional[Callable[[str, str], None]] = None
-                       ) -> Dict[str, Any]:
+                       on_stage: Optional[Callable[[str, str], None]] = None,
+                       tracer=None) -> Dict[str, Any]:
     """本地上传 PDF/MD/TXT 完整入库管线（不建边，README「本地上传」+ T1.6 abstract 来源）。
 
     :param path: 本地文件路径（PDF 走 MinerU；MD/TXT 直读）。
     :param force: True 则即使已完整也重跑。
     :param on_stage: 可选进度回调 fn(stage, msg)，供上传异步任务上报状态机阶段。
+    :param tracer: 可选 langfuse tracer，各耗时段旁路埋 span（不影响 on_stage 状态机）。
     :return: {"paper_id","filename","skipped","chunks","title"}。
 
     流程：解析(parse_file，md 落 paper_md/<stem>.md) → 提取 title/abstract(T1.6)
@@ -58,18 +59,30 @@ def ingest_local_file(path, force: bool = False,
             except Exception:
                 pass
 
+    def _span(name: str):
+        """开始一个耗时段 span（调用方 finally 里 finish）。tracer=None 时返回 None。"""
+        if tracer is not None:
+            return tracer.span(name)
+        return None
+
     # ---- 幂等去重门（filename 唯一）----
     existing = mysql.get_paper_by_filename(filename)
     if existing and not force and _is_complete(existing["id"]):
         logger.info("ingest_local 跳过(已完整入库): %s -> paper_id=%s", filename, existing["id"])
         _stage("done", "已完整入库，跳过")
+        if tracer is not None:
+            sp = tracer.span("skip"); sp.record(skipped=True, existing_paper_id=existing["id"]); sp.finish()
         return {"paper_id": existing["id"], "filename": filename, "skipped": True,
                 "chunks": len(mysql.get_chunks(existing["id"])),
                 "title": existing.get("title", "")}
 
     # ---- 解析（PDF→MinerU；MD/TXT 直读）----
     _stage("parsing", "解析文档中…")
-    df = parser.parse_file(path)
+    sp = _span("parse")
+    try:
+        df = parser.parse_file(path)
+    finally:
+        if sp: sp.finish()
     md_path = settings.paper_md_dir / f"{path.stem}.md"
     md_text = md_path.read_text(encoding="utf-8") if md_path.exists() else ""
 
@@ -86,7 +99,11 @@ def ingest_local_file(path, force: bool = False,
     paper = mysql.get_paper(paper_id)
 
     # ---- LLM 七字段报告 ----
-    report_obj = metadata.generate_report(md_text)
+    sp = _span("llm_report")
+    try:
+        report_obj = metadata.generate_report(md_text)
+    finally:
+        if sp: sp.finish()
     if report_obj is None:
         logger.warning("ingest_local: LLM 报告生成失败 %s，继续（deepseek_report 缺失）", filename)
     else:
@@ -95,7 +112,11 @@ def ingest_local_file(path, force: bool = False,
 
     # ---- LLM 抽 keywords/entities → graph_nodes ----
     _stage("extracting", "抽取关键词/实体…")
-    ke = metadata.extract_keywords_entities(abstract)
+    sp = _span("llm_keywords")
+    try:
+        ke = metadata.extract_keywords_entities(abstract)
+    finally:
+        if sp: sp.finish()
     if ke is None:
         logger.warning("ingest_local: keywords/entities 抽取失败 %s", filename)
         ke = metadata.KeywordsEntities(top_keywords=[], top_entities=[])  # 容灾占位
@@ -103,14 +124,22 @@ def ingest_local_file(path, force: bool = False,
 
     # ---- 分块 → paper_chunks ----
     _stage("chunking", "分块入库中…")
-    n = chunker.chunk_and_store(df, paper_id)
+    sp = _span("chunk")
+    try:
+        n = chunker.chunk_and_store(df, paper_id)
+    finally:
+        if sp: sp.finish()
 
     # ---- 向量化 chunk + abstract 入 Qdrant ----
     _stage("embedding", "向量化入库中…")
-    qdrant.ensure_collections()
-    embed.embed_chunks(paper_id)
-    chunk_meta = embed.build_chunk_metadata(paper, report, ke.keywords, ke.entities)
-    embed.embed_abstract(paper_id, chunk_meta)
+    sp = _span("embed")
+    try:
+        qdrant.ensure_collections()
+        embed.embed_chunks(paper_id)
+        chunk_meta = embed.build_chunk_metadata(paper, report, ke.keywords, ke.entities)
+        embed.embed_abstract(paper_id, chunk_meta)
+    finally:
+        if sp: sp.finish()
 
     _stage("done", f"入库完成，{n} chunks")
     logger.info("ingest_local 完成: %s -> paper_id=%s chunks=%s", filename, paper_id, n)
@@ -118,38 +147,67 @@ def ingest_local_file(path, force: bool = False,
             "chunks": n, "title": title}
 
 
-def ingest_arxiv_paper(result: arxiv.Result, force: bool = False) -> Dict[str, Any]:
+def ingest_arxiv_paper(result: arxiv.Result, force: bool = False,
+                       on_stage: Optional[Callable[[str, str], None]] = None,
+                       tracer=None) -> Dict[str, Any]:
     """对一篇 arxiv 论文跑完整入库管线（不建边）。
 
     :param result: arxiv_dl.search_by_id/search_top1 的 arxiv.Result。
     :param force: True 则即使已完整也重跑（强制刷新）。
+    :param on_stage: 可选进度回调 fn(stage, msg)（与 ingest_local_file 同构）。
+    :param tracer: 可选 langfuse tracer，各耗时段旁路埋 span。
     :return: {"paper_id","filename","skipped","chunks","title"}。
     """
     meta = arxiv_dl.to_metadata(result)
     aid, filename = meta["aid"], meta["filename"]
 
+    def _stage(stage: str, msg: str = ""):
+        if on_stage:
+            try:
+                on_stage(stage, msg)
+            except Exception:
+                pass
+
+    def _span(name: str):
+        return tracer.span(name) if tracer is not None else None
+
     # ---- 幂等去重门 ----
     existing = mysql.get_paper_by_filename(filename)
     if existing and not force and _is_complete(existing["id"]):
         logger.info("ingest 跳过(已完整入库): %s -> paper_id=%s", filename, existing["id"])
+        if on_stage:
+            _stage("done", "已完整入库，跳过")
+        if tracer is not None:
+            sp = tracer.span("skip"); sp.record(skipped=True, existing_paper_id=existing["id"]); sp.finish()
         return {"paper_id": existing["id"], "filename": filename, "skipped": True,
                 "chunks": len(mysql.get_chunks(existing["id"])), "title": meta["title"]}
 
     # ---- 下载 PDF（缺失/过小则下）----
+    _stage("downloading", "下载 PDF…")
     settings.paper_pdf_dir.mkdir(parents=True, exist_ok=True)
     pdf_path = settings.paper_pdf_dir / filename
-    if not pdf_path.exists() or pdf_path.stat().st_size < 1_000_000:
-        ok = arxiv_dl.download_pdf_robust(meta["pdf_url"], str(pdf_path))
-        if not ok:
-            raise RuntimeError(f"arxiv PDF 下载失败: {meta['pdf_url']}")
+    sp = _span("download")
+    try:
+        if not pdf_path.exists() or pdf_path.stat().st_size < 1_000_000:
+            ok = arxiv_dl.download_pdf_robust(meta["pdf_url"], str(pdf_path))
+            if not ok:
+                raise RuntimeError(f"arxiv PDF 下载失败: {meta['pdf_url']}")
+    finally:
+        if sp: sp.finish()
     assert pdf_path.stat().st_size > 1_000_000, "PDF 过小，疑似残缺"
 
     # ---- 解析（MinerU）----
-    df = parser.parse_pdf(pdf_path)                 # 落 md 到 paper_md/<aid>.md
+    _stage("parsing", "解析中…")
+    sp = _span("parse")
+    try:
+        df = parser.parse_pdf(pdf_path)                 # 落 md 到 paper_md/<aid>.md
+    finally:
+        if sp: sp.finish()
     md_path = settings.paper_md_dir / f"{aid}.md"
     md_text = md_path.read_text(encoding="utf-8") if md_path.exists() else ""
 
     # ---- 入 arxiv_papers（幂等）----
+    _stage("analyzing", "LLM 结构化分析中…")
     rec = mysql.insert_paper(filename=filename, title=meta["title"],
                              abstract=meta["abstract"], authors=meta["authors"],
                              date=meta["date"], pdf_url=meta["pdf_url"])
@@ -157,27 +215,47 @@ def ingest_arxiv_paper(result: arxiv.Result, force: bool = False) -> Dict[str, A
     paper = mysql.get_paper(paper_id)
 
     # ---- LLM 七字段报告 ----
-    report_obj = metadata.generate_report(md_text)
+    sp = _span("llm_report")
+    try:
+        report_obj = metadata.generate_report(md_text)
+    finally:
+        if sp: sp.finish()
     if report_obj is None:
         raise RuntimeError(f"LLM 七字段报告生成失败: {filename}")
     metadata.store_report(paper_id, report_obj)
     report = report_obj.model_dump()
 
     # ---- LLM 抽 keywords/entities → graph_nodes ----
-    ke = metadata.extract_keywords_entities(meta["abstract"])
+    _stage("extracting", "抽取关键词/实体…")
+    sp = _span("llm_keywords")
+    try:
+        ke = metadata.extract_keywords_entities(meta["abstract"])
+    finally:
+        if sp: sp.finish()
     if ke is None:
         raise RuntimeError(f"keywords/entities 抽取失败: {filename}")
     metadata.store_graph_node(paper_id, ke, meta["abstract"])
 
     # ---- 分块 → paper_chunks ----
-    n = chunker.chunk_and_store(df, paper_id)
+    _stage("chunking", "分块入库中…")
+    sp = _span("chunk")
+    try:
+        n = chunker.chunk_and_store(df, paper_id)
+    finally:
+        if sp: sp.finish()
 
     # ---- 向量化 chunk + abstract 入 Qdrant ----
-    qdrant.ensure_collections()
-    embed.embed_chunks(paper_id)
-    chunk_meta = embed.build_chunk_metadata(paper, report, ke.keywords, ke.entities)
-    embed.embed_abstract(paper_id, chunk_meta)
+    _stage("embedding", "向量化入库中…")
+    sp = _span("embed")
+    try:
+        qdrant.ensure_collections()
+        embed.embed_chunks(paper_id)
+        chunk_meta = embed.build_chunk_metadata(paper, report, ke.keywords, ke.entities)
+        embed.embed_abstract(paper_id, chunk_meta)
+    finally:
+        if sp: sp.finish()
 
+    _stage("done", f"入库完成，{n} chunks")
     logger.info("ingest 完成: %s -> paper_id=%s chunks=%s", filename, paper_id, n)
     return {"paper_id": paper_id, "filename": filename, "skipped": False,
             "chunks": n, "title": meta["title"]}
