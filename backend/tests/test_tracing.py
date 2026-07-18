@@ -137,3 +137,44 @@ def test_langfuse_tracer_failure_silent(monkeypatch):
     assert d["node_count"] == 1  # 镜像仍在
     assert d["spans"][0]["data"]["reused"] is True
 
+
+def test_get_tracer_inprocess(monkeypatch):
+    """TRACER_BACKEND=inprocess → InProcTracer。"""
+    from backend.agent import tracing
+    monkeypatch.setattr(tracing, "settings",
+                        MagicMock(tracer_backend="inprocess", langfuse_base_url="x",
+                                  langfuse_public_key="", langfuse_secret_key=""))
+    tracing._BACKEND = None  # 重置缓存
+    t = tracing.get_tracer("t")
+    assert type(t).__name__ == "InProcTracer"
+
+
+def test_get_tracer_auto_unreachable(monkeypatch):
+    """auto + langfuse 不可达 → 降级 InProcTracer。"""
+    from backend.agent import tracing
+    monkeypatch.setattr(tracing, "settings",
+                        MagicMock(tracer_backend="auto", langfuse_base_url="http://nope:9999",
+                                  langfuse_public_key="pk", langfuse_secret_key="sk"))
+    monkeypatch.setattr(tracing, "_probe_langfuse", lambda: False)
+    tracing._BACKEND = None
+    t = tracing.get_tracer("t")
+    assert type(t).__name__ == "InProcTracer"
+
+
+def test_get_tracer_cache(monkeypatch):
+    """探活结果缓存：第二次不探活。"""
+    from backend.agent import tracing
+    monkeypatch.setattr(tracing, "settings",
+                        MagicMock(tracer_backend="auto", langfuse_base_url="x",
+                                  langfuse_public_key="pk", langfuse_secret_key="sk"))
+    calls = {"n": 0}
+    def _count():
+        calls["n"] += 1
+        return True
+    monkeypatch.setattr(tracing, "_probe_langfuse", _count)
+    tracing._BACKEND = None
+    tracing.get_tracer("a")
+    tracing.get_tracer("b")
+    assert calls["n"] == 1  # 只探活一次
+
+
