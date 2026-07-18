@@ -12,10 +12,11 @@ from langgraph.graph import StateGraph, START, END
 
 from . import nodes
 from .state import AgentState
-from .tracing import Tracer
+from .tracing import get_tracer
+from .tracing_inproc import InProcTracer
 
 
-def build_app(tracer: Tracer = None):
+def build_app(tracer: InProcTracer = None):
     """构造编译后的 LangGraph app；tracer 非空则各节点绑定 tracer 记录 span。"""
     g = StateGraph(AgentState)
 
@@ -49,10 +50,11 @@ def run_agent(question: str, top_k: int = 3, force_refresh: bool = False) -> Dic
 
     force_refresh=True 时跳过 FAQ 复用，强制走完整检索流程（测试/演示看全程用）。
     """
-    tracer = Tracer()
+    tracer = get_tracer("agent_run", metadata={"question": question})
     app = build_app(tracer)
     state: AgentState = {"question": question, "messages": [], "source": "agent",
                         "retried": False, "force_refresh": force_refresh}
     result = app.invoke(state, config={"recursion_limit": 30})
     result["trace"] = tracer.to_dict()
+    tracer.flush()
     return result

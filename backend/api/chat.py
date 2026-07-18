@@ -20,7 +20,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import StreamingResponse
 
 from ..agent.graph import build_app
-from ..agent.tracing import Tracer
+from ..agent.tracing import get_tracer
 
 router = APIRouter(prefix="/api", tags=["chat"])
 
@@ -71,8 +71,9 @@ def gen_events(question: str, runner=None, force_refresh: bool = False) -> Itera
         return
 
     # 生产：app.stream 逐节点流式
+    tracer = None
     try:
-        tracer = Tracer()
+        tracer = get_tracer("chat_run", metadata={"question": question})
         app = build_app(tracer)
         init_state = {"question": question, "messages": [], "source": "agent",
                       "retried": False, "force_refresh": bool(force_refresh)}
@@ -86,6 +87,7 @@ def gen_events(question: str, runner=None, force_refresh: bool = False) -> Itera
                 "stage": node, "node": node,
                 "msg": NODE_LABEL.get(node, node),
                 "trace": tracer.to_dict(),
+                "trace_url": tracer.trace_url,
                 "local_hits": final.get("local_hits"),
                 "need_arxiv": final.get("need_arxiv"),
                 "query_type": final.get("query_type"),
@@ -102,9 +104,12 @@ def gen_events(question: str, runner=None, force_refresh: bool = False) -> Itera
             "source": final.get("source", "agent"),
             "local_hits": final.get("local_hits", 0),
         })
+        tracer.flush()
     except Exception as e:
         yield _sse("progress", {"stage": "error", "msg": str(e)})
         yield _sse("final", {"answer": "", "citations": [], "source": "agent", "error": str(e)})
+        if tracer is not None:
+            tracer.flush()
 
 
 _SENTINEL = object()

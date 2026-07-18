@@ -17,7 +17,7 @@ arxiv 真实下载（429 风险）用 mock search_and_download 规避，仅验�
 import pytest
 
 from backend.agent import graph, nodes, faq as faq_mod
-from backend.agent.tracing import Tracer
+from backend.agent.tracing_inproc import InProcTracer as Tracer
 from backend.db import mysql, qdrant
 from backend.ingest import arxiv_dl, pipeline
 from fastapi.testclient import TestClient
