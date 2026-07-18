@@ -18,7 +18,10 @@ def _project_root() -> Path:
 
 
 ENV_PATH = _project_root() / ".env"
-load_dotenv(ENV_PATH, override=False)
+# override=True：项目 .env 的值覆盖环境变量。原因：docker compose 的根 .env 会
+# export 占位 LANGFUSE_* (pk-lf-xxxxxxxx / LANGFUSE_HOST=langfuse-web:3000 内网地址)
+# 到环境，若 override=False 会遮蔽 paper_agent/.env 的真实 key → langfuse 401。
+load_dotenv(ENV_PATH, override=True)
 
 
 @dataclass

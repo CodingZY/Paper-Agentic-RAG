@@ -43,3 +43,97 @@ def test_inproc_arxiv_triggered_flag():
 def test_inproc_flush_noop():
     t = InProcTracer()
     t.flush()  # 不抛异常
+
+
+from unittest.mock import MagicMock, patch
+
+
+class _FakeObs:
+    """模拟 langfuse observation：记录 update/end 调用。"""
+    def __init__(self, name, root=None):
+        self.name = name
+        self._root = root
+        self.id = f"obs-{name}"
+        self.trace_id = "fake-trace-id"
+        self.updated = []
+        self.ended = False
+        self._child_calls = 0
+    def update(self, metadata=None, **kw):
+        self.updated.append({"metadata": metadata, **kw})
+    def end(self):
+        self.ended = True
+    def start_observation(self, name=None, **kw):
+        self._child_calls += 1
+        return _FakeObs(name, root=self)
+    @property
+    def child_calls(self):
+        return self._child_calls
+
+
+class _FakeRoot(_FakeObs):
+    pass
+
+
+class _FakeCtx:
+    """模拟 langfuse start_as_current_observation 返回的 context manager。"""
+    def __init__(self, root):
+        self._root = root
+    def __enter__(self):
+        return self._root
+    def __exit__(self, *a):
+        return False
+
+
+def _fake_lf():
+    lf = MagicMock()
+    root = _FakeRoot("agent_run")
+    lf.start_as_current_observation.return_value = _FakeCtx(root)
+    lf.get_trace_url.return_value = "http://localhost:3000/traces/fake"
+    return lf, root
+
+
+def test_langfuse_tracer_uses_mirror(monkeypatch):
+    """LangfuseTracer.to_dict 走内存镜像，不依赖 langfuse 往返；span 经 root.start_observation 归 trace。"""
+    from backend.agent import tracing_langfuse
+    lf, root = _fake_lf()
+    monkeypatch.setattr(tracing_langfuse, "_get_client", lambda: lf)
+    monkeypatch.setattr(tracing_langfuse, "settings",
+                        MagicMock(langfuse_base_url="http://localhost:3000",
+                                  langfuse_public_key="pk", langfuse_secret_key="sk"))
+
+    t = tracing_langfuse.LangfuseTracer("agent_run", {"question": "q"})
+    sp = t.span("local_retriever")
+    sp.record(local_hits=3, scenario="reasoning", bm25=[1], vector=[2], rrf=[3])
+    sp.finish()
+    d = t.to_dict()
+    # 镜像结构
+    assert d["node_count"] == 1
+    assert d["spans"][0]["name"] == "local_retriever"
+    assert "bm25" in d["spans"][0]["data"]
+    assert d["scenario"] == "reasoning" and d["local_hits"] == 3
+    # trace_url 来自 lf.get_trace_url
+    assert d["trace_url"] == "http://localhost:3000/traces/fake"
+    assert t.trace_url == "http://localhost:3000/traces/fake"
+    # span 经 root.start_observation 创建（归同一 trace）
+    assert root.child_calls >= 1
+    # langfuse obs 被调 update + end
+    assert sp._obs.updated and sp._obs.ended
+
+
+def test_langfuse_tracer_failure_silent(monkeypatch):
+    """langfuse 调用抛异常时不影响 to_dict（镜像仍可用）。"""
+    from backend.agent import tracing_langfuse
+    lf, root = _fake_lf()
+    # 让 root.start_observation 抛
+    root.start_observation = lambda **k: (_ for _ in ()).throw(RuntimeError("boom"))
+    monkeypatch.setattr(tracing_langfuse, "_get_client", lambda: lf)
+    monkeypatch.setattr(tracing_langfuse, "settings",
+                        MagicMock(langfuse_base_url="x", langfuse_public_key="pk", langfuse_secret_key="sk"))
+    t = tracing_langfuse.LangfuseTracer("t", {})
+    sp = t.span("faq_check")  # 不抛
+    sp.record(reused=True)
+    sp.finish()
+    d = t.to_dict()
+    assert d["node_count"] == 1  # 镜像仍在
+    assert d["spans"][0]["data"]["reused"] is True
+
