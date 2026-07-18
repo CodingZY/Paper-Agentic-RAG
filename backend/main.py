@@ -23,6 +23,7 @@ from .api import arxiv as arxiv_api
 from .api import outputs as outputs_api
 from .api import _tasks
 from .db import qdrant
+from .agent.tracing import flush_all
 
 app = FastAPI(title="paper_agent API", version="0.1.0")
 
@@ -41,6 +42,15 @@ def _startup():
         qdrant.ensure_collections()
     except Exception as e:        # Qdrant 未起不阻断启动（其它接口仍可用）
         print(f"[startup] Qdrant ensure_collections 跳过: {e}")
+
+
+@app.on_event("shutdown")
+def _shutdown():
+    # 进程退出/uvicorn 热重载前 flush langfuse 缓冲 span，防丢
+    try:
+        flush_all()
+    except Exception as e:
+        print(f"[shutdown] tracing flush 跳过: {e}")
 
 
 @app.get("/api/health")

@@ -178,3 +178,11 @@ def test_get_tracer_cache(monkeypatch):
     assert calls["n"] == 1  # 只探活一次
 
 
+def test_flush_all_safe(monkeypatch):
+    """flush_all 在无 langfuse client 时不抛。"""
+    from backend.agent import tracing
+    tracing._BACKEND = None
+    tracing.flush_all()  # 无 client，静默
+
+
+

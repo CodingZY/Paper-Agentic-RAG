@@ -147,6 +147,7 @@ async function saveAsDoc() {
             <span v-if="trace.graph_expand_planned!==undefined" style="margin-left:12px">
               图扩展：<el-tag size="small" :type="trace.graph_expand_planned?'success':'info'">{{ trace.graph_expand_planned }}</el-tag>
             </span>
+            <a v-if="trace.trace_url" :href="trace.trace_url" target="_blank" style="margin-left:12px;font-size:12px">在 langfuse 查看 →</a>
           </div>
           <pre v-if="trace.spans?.length" style="font-size:11px;background:#f5f7fa;padding:8px;margin-top:8px;max-height:200px;overflow:auto">{{ JSON.stringify(trace.spans, null, 2) }}</pre>
         </el-collapse-item>
