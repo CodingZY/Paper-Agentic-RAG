@@ -18,7 +18,7 @@ from ..db import mysql
 from ..ingest import pipeline, arxiv_dl
 from ..retrieve import router, hybrid
 from . import faq as faq_mod
-from .tracing import Tracer
+from .tracing_inproc import InProcTracer as Tracer
 from .state import AgentState
 
 logger = logging.getLogger("paper_agent.agent")

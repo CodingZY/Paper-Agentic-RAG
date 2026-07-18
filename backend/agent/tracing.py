@@ -1,66 +1,71 @@
 # -*- coding: utf-8 -*-
-"""agent/tracing.py：轻量级 in-process tracer（README 称 langfuse，本环境无 langfuse 服务）。
+"""tracer 协议 + 工厂。env TRACER_BACKEND 选后端：auto|langfuse|inprocess。
 
-产出与 TEST_PLAN T5.4 断言一致的可观测结构：5 节点 span + 每路检索的 BM25/向量/融合分 +
-arxiv 是否触发标记 + tokens/耗时。经 SSE trace 事件下发前端 tracing 抽屉。
-接口与 langfuse 一致（span(name)/record/finish），后续可替换为 langfuse client 不改调用方。
+- inprocess：纯内存（测试/CI/无 langfuse）。
+- langfuse：后台上报 + 内存镜像（to_dict 走镜像，前端 SSE 同步）。
+- auto：探活 langfuse /health，可达用 langfuse 否则降级 inprocess。
+
+调用方一律 get_tracer(trace_name, metadata)，节点仍用 tracer.span/record/finish（零改）。
 """
-import time
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
+
+from ..config import settings
+from .tracing_inproc import InProcTracer
+
+# 向后兼容别名：v1 调用方 `from .tracing import Tracer` 仍可用（Task 5 正式接 get_tracer）
+Tracer = InProcTracer
 
 logger = logging.getLogger("paper_agent.tracing")
 
-
-class Span:
-    def __init__(self, name: str):
-        self.name = name
-        self.start = time.time()
-        self.end: Optional[float] = None
-        self.data: Dict[str, Any] = {}      # 检索分数 / arxiv 标记 / tokens 等
-
-    def record(self, **kw):
-        self.data.update(kw)
-
-    def finish(self):
-        self.end = time.time()
-
-    def to_dict(self) -> Dict[str, Any]:
-        # 持续时间 = end-start（已 finish）；未 finish 则用当前时间。注意：不能用
-        # `self.end or time.time() - self.start`——or 优先级低于 -，且 self.end 是时间戳（truthy），
-        # 会直接返回时间戳×1000 得到天文数字。显式判断 end 是否已设置。
-        if self.end is not None:
-            dur = self.end - self.start
-        else:
-            dur = time.time() - self.start
-        return {
-            "name": self.name,
-            "latency_ms": round(dur * 1000, 1),
-            "data": self.data,
-        }
+_BACKEND: Optional[str] = None  # 探活结果缓存（单例）
 
 
-class Tracer:
-    """累积 span；最终 to_dict() 供 SSE trace 事件。"""
+def _probe_langfuse() -> bool:
+    """GET {LANGFUSE_BASE_URL}/api/public/health，2s 超时。可达+有 key 返回 True。"""
+    if not settings.langfuse_public_key or not settings.langfuse_secret_key:
+        return False
+    try:
+        import requests
+        r = requests.get(f"{settings.langfuse_base_url}/api/public/health", timeout=2)
+        return r.status_code == 200
+    except Exception as e:
+        logger.warning("langfuse 探活失败，降级 in-process tracer: %s", e)
+        return False
 
-    def __init__(self):
-        self.spans: List[Span] = []
-        self._cur: Optional[Span] = None
 
-    def span(self, name: str) -> Span:
-        s = Span(name)
-        self.spans.append(s)
-        self._cur = s
-        return s
+def _resolve_backend() -> str:
+    global _BACKEND
+    if _BACKEND is not None:
+        return _BACKEND
+    want = (settings.tracer_backend or "auto").lower()
+    if want == "inprocess":
+        _BACKEND = "inprocess"
+    elif want == "langfuse":
+        _BACKEND = "langfuse"
+    else:  # auto
+        _BACKEND = "langfuse" if _probe_langfuse() else "inprocess"
+        if _BACKEND == "inprocess":
+            logger.warning("TRACER_BACKEND=auto 且 langfuse 不可达，使用 in-process tracer")
+    return _BACKEND
 
-    def record(self, **kw):
-        if self._cur:
-            self._cur.record(**kw)
 
-    def to_dict(self) -> Dict[str, Any]:
-        return {
-            "spans": [s.to_dict() for s in self.spans],
-            "arxiv_triggered": any(
-                s.data.get("arxiv_triggered") for s in self.spans),
-            "node_count": len(self.spans),
-        }
+def get_tracer(trace_name: str = "", metadata: Optional[Dict[str, Any]] = None):
+    """按 TRACER_BACKEND 返回 tracer 实例。每次调用建新实例（每条 trace 独立）。"""
+    backend = _resolve_backend()
+    if backend == "langfuse":
+        try:
+            from .tracing_langfuse import LangfuseTracer
+            return LangfuseTracer(trace_name, metadata)
+        except Exception as e:
+            logger.warning("LangfuseTracer 构造失败，降级 in-process: %s", e)
+    return InProcTracer(trace_name, metadata)
+
+
+def flush_all():
+    """进程退出时 flush（main.py shutdown 调用）。"""
+    try:
+        from .tracing_langfuse import _global_flush
+        _global_flush()
+    except Exception:
+        pass

@@ -54,6 +54,7 @@ def search(req: SearchReq) -> Dict[str, Any]:
 def _run_download(task_id: str, query: str, max_results: int, cutoff_years: int,
                  aid: Optional[str]):
     """后台线程：检索/直查 → 下载 → 逐篇完整入库 → 跨论文建图。"""
+    from ..agent.tracing import get_tracer
     try:
         if aid:
             results = [arxiv_dl.search_by_id(aid)]
@@ -65,15 +66,23 @@ def _run_download(task_id: str, query: str, max_results: int, cutoff_years: int,
                            msg=f"检索到 {len(results)} 篇，开始入库")
         pids, rows = [], []
         for r in results:
+            meta = arxiv_dl.to_metadata(r)
             _tasks.update_task(task_id, stage="ingesting",
-                               msg=f"入库: {arxiv_dl.to_metadata(r).get('filename')}")
+                               msg=f"入库: {meta.get('filename')}")
+
+            def on_stage(stage: str, msg: str = "", _fn=meta.get("filename", "")):
+                _tasks.update_task(task_id, stage=stage, msg=f"{_fn}: {msg}")
+            tracer = get_tracer("ingest_arxiv", metadata={"aid": meta.get("aid", ""),
+                                                          "filename": meta.get("filename", "")})
             try:
-                info = pipeline.ingest_arxiv_paper(r)
+                info = pipeline.ingest_arxiv_paper(r, on_stage=on_stage, tracer=tracer)
                 rows.append(info)
                 if info and info.get("paper_id"):
                     pids.append(info["paper_id"])
             except Exception as e:
                 rows.append({"error": str(e)})
+            finally:
+                tracer.flush()
         if pids:
             try:
                 all_node_pids = [n["paper_id"] for n in mysql.list_graph_nodes()]

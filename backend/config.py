@@ -18,7 +18,10 @@ def _project_root() -> Path:
 
 
 ENV_PATH = _project_root() / ".env"
-load_dotenv(ENV_PATH, override=False)
+# override=True：项目 .env 的值覆盖环境变量。原因：docker compose 的根 .env 会
+# export 占位 LANGFUSE_* (pk-lf-xxxxxxxx / LANGFUSE_HOST=langfuse-web:3000 内网地址)
+# 到环境，若 override=False 会遮蔽 paper_agent/.env 的真实 key → langfuse 401。
+load_dotenv(ENV_PATH, override=True)
 
 
 @dataclass
@@ -47,6 +50,12 @@ class Settings:
 
     # --- MinerU ---
     mineru_api: str
+
+    # --- Tracing (langfuse) ---
+    tracer_backend: str             # auto | langfuse | inprocess
+    langfuse_base_url: str
+    langfuse_public_key: str
+    langfuse_secret_key: str
 
     # --- 目录 ---
     project_root: Path
@@ -86,6 +95,10 @@ def get_settings() -> Settings:
         mysql_db=os.getenv("MYSQL_DB", "research_agent_db"),
         qdrant_url=os.getenv("QDRANT_URL", "http://localhost:6333"),
         mineru_api=os.getenv("MINERU_API", "http://localhost:8000"),
+        tracer_backend=os.getenv("TRACER_BACKEND", "auto"),
+        langfuse_base_url=os.getenv("LANGFUSE_BASE_URL", "http://localhost:3000"),
+        langfuse_public_key=os.getenv("LANGFUSE_PUBLIC_KEY", ""),
+        langfuse_secret_key=os.getenv("LANGFUSE_SECRET_KEY", ""),
         project_root=root,
         paper_md_dir=root / "paper_md",
         paper_pdf_dir=root / "paper_pdf",

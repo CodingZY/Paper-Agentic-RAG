@@ -103,19 +103,23 @@ def delete_paper(paper_id: int) -> Dict[str, Any]:
 # ============================================================
 def _run_upload(task_id: str, saved_paths: List[Path]):
     """后台线程：对每个已落盘文件跑 ingest_local_file，逐篇上报阶段。"""
+    from ..agent.tracing import get_tracer
     results = []
     pids = []
     for fp in saved_paths:
         def on_stage(stage: str, msg: str = "", _fn=fp.name):
             _tasks.update_task(task_id, stage=stage, msg=f"{_fn}: {msg}")
+        tracer = get_tracer("ingest_local", metadata={"filename": fp.name})
         try:
             _tasks.update_task(task_id, stage="parsing", msg=f"{fp.name}: 开始")
-            info = pipeline.ingest_local_file(fp, on_stage=on_stage)
+            info = pipeline.ingest_local_file(fp, on_stage=on_stage, tracer=tracer)
             results.append({"filename": fp.name, **info})
             if info.get("paper_id"):
                 pids.append(info["paper_id"])
         except Exception as e:
             results.append({"filename": fp.name, "error": str(e)})
+        finally:
+            tracer.flush()
     # 入库新论文后重建图谱：新论文 + 所有已有图节点一起建边，让新论文连上已有图谱
     if pids:
         try:
