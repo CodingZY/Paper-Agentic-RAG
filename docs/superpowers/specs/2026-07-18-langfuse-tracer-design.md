@@ -82,18 +82,18 @@ tracer.flush()      # 显式上报（inproc 为 no-op）
 ### 3.4 Span 协议扩展（langfuse 后端）
 
 `Span` 同时是 langfuse observation 句柄 + 一份内存镜像。
-- `span(name)`：`lf.start_observation(name=name, trace_context=self._trace_context, as_type='span')`；镜像 append。
+- `span(name)`：`self._root.start_observation(name=name, as_type='span')`；镜像 append。
 - `record(**kw)`：langfuse `obs.update(metadata=kw)` + 镜像 update。
 - `finish()`：`obs.end()` + 镜像 freeze（记录 latency_ms）。
 - `to_dict()`：**永远从内存镜像取**，不依赖 langfuse 往返 → 前端 SSE 实时性不受影响。镜像中 span 的 `latency_ms`：未 finish 时取 `time.time()-start`（同 v1），finish 后取 `end-start`。顶层 `scenario/local_hits/graph_expand_planned`：遍历 spans，从名为 `local_retriever` 的 span 的 `data` 提取（若不存在则省略该键，不报错）。
 
-### 3.5 trace root 与 trace_context
+### 3.5 trace root 与子 span 归并
 
 `LangfuseTracer.__init__(trace_name, metadata)`：
-- `self._root = lf.start_as_current_observation(name=trace_name, metadata=metadata)`，进入其 context 取 `trace_context`，退出 context（trace_context 是值，可跨 context 持有）。
-- `self._trace_context` = root 的 trace_context（显式传给后续所有 `start_observation`，让兄弟 span 归同一 trace）。
-- `self._trace_id` / `self._trace_url`：在 root context 内通过 `lf.get_current_trace_id()` / `lf.get_trace_url()` 记下，供 SSE `trace_url` 字段。
-- 兄弟 span（6 节点 / ingest 各耗时段）均用 `lf.start_observation(trace_context=self._trace_context)` 归到同一 trace，**不依赖 OTel context 嵌套**，跨线程安全。
+- `self._root = lf.start_as_current_observation(name=trace_name, metadata=metadata)`（在 with-block 内创建并取得句柄，句柄在 with 退出后仍可用于建子 observation；root 自身在结束时 `end()`）。
+- 子 span（6 节点 / ingest 各耗时段）：`self._root.start_observation(name=...)` —— v4 SDK 在 root 句柄上建子 observation 自动归同一 trace，**无需显式 `trace_context`**（已用连通性脚本验证：`root.start_observation(name)` 创建的兄弟 observation 与 root 共享 `trace_id`）。
+- `self._trace_id` = `root.trace_id`；`self._trace_url` 在 root context 内经 `lf.get_trace_url()` 记下，供 SSE `trace_url` 字段。
+- 该模式不依赖 OTel thread-local context 传播（子 span 句柄显式持有 root 句柄），跨线程安全。
 
 ## 4. agent 层接线（最小改动）
 
@@ -181,7 +181,7 @@ LANGFUSE_SECRET_KEY=sk-lf-...
 
 ## 8. 风险与回退
 
-- **v4 API 假设**：已用连通性脚本验证 `start_as_current_observation`（建 trace root）+ `start_observation(trace_context=...)`（兄弟 span）+ `get_trace_url()` 可用。若 `trace_context` 显式传递在跨线程/跨节点时归 trace 失败，回退方案：放弃兄弟归并，每个 span 自成独立 trace（可观测性下降但功能不损）。
+- **v4 API 假设**：已用连通性脚本验证 `start_as_current_observation`（建 trace root）+ `root.start_observation(name=...)`（兄弟子 observation，自动归同一 trace）+ `get_trace_url()` / `root.trace_id` 可用。若 root 句柄跨线程/跨节点失效导致子 observation 归 trace 失败，回退方案：放弃兄弟归并，每个 span 自成独立 trace（可观测性下降但功能不损）。
 - **密钥已暴露在对话**：建议用户在 langfuse UI 轮换 secret key。`.env` 不进 git。
 - **性能**：langfuse SDK 异步上报，`start_observation` 本地建对象不阻塞；`to_dict()` 走内存镜像，无网络。主流程不增同步开销。
 - **回退到 v1**：`TRACER_BACKEND=inprocess` 即恢复 v1 行为；代码上 wrapper 模块新增不影响 inproc 路径。
