@@ -1,16 +1,6 @@
 # -*- coding: utf-8 -*-
 """arxiv_dl 标题相似度纯函数测试。"""
-from backend.ingest.arxiv_dl import normalize_title, title_match
-
-
-def test_normalize_title_strips_punct_case_space():
-    assert normalize_title("OV-DETR：Open-Vocabulary DETR with Conditional Matching") == \
-        "ovdetropenvocabularydetrwithconditionalmatching"
-
-
-def test_normalize_title_colon_and_punct():
-    # 冒号、连字符、空格全去
-    assert normalize_title("A: B-C") == "abc"
+from backend.ingest.arxiv_dl import title_match
 
 
 def test_title_match_identical():

@@ -234,13 +234,6 @@ def search_and_download(query: str, max_results: int = 10, cutoff_years: int = 3
 # ============================================================
 
 
-def normalize_title(t: str) -> str:
-    """标题归一化：去所有非字母数字字符 + 小写。如 'OV-DETR：Open-Vocab' → 'ovdetropenvocab'。"""
-    if not t:
-        return ""
-    return re.sub(r"[^A-Za-z0-9]", "", t).lower()
-
-
 def title_match(a: str, b: str, threshold: float = 0.6) -> bool:
     """归一化 token 重叠率 ≥ threshold 算匹配。
 
