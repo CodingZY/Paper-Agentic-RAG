@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // 方法札记：左侧列表(tag 过滤) + 右侧编辑/预览。?open=<name> 自动载入。
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { fetchNotes, fetchNote, saveNote, deleteNote, type Note, type NoteDetail } from '../api/notes'
@@ -48,7 +48,7 @@ function newNote() {
 async function save() {
   if (!title.value.trim()) { ElMessage.warning('请填标题'); return }
   try {
-    await saveNote({ title: title.value, tag: tag.value, content: content.value, trigger_paper_id: triggerPaperId.value })
+    await saveNote({ title: title.value, tag: tag.value, content: content.value, trigger_paper_id: triggerPaperId.value || undefined })
     ElMessage.success('已保存')
     editing.value = false; detail.value = null
     await load()
