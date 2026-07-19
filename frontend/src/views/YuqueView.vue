@@ -48,31 +48,17 @@
                    @click="doImport">确认导入（{{ importableCount }}）</el-button>
       </template>
     </el-dialog>
-
-    <!-- 导入进度 -->
-    <el-dialog v-model="progDlg" title="导入进度" width="560px" :close-on-click-modal="false" :show-close="false">
-      <div v-if="taskStatus">
-        <el-steps :active="stageIdx(taskStatus.stage)" finish-status="success">
-          <el-step title="arxiv搜" /><el-step title="分块" /><el-step title="向量化" />
-          <el-step title="报告" /><el-step title="图谱" />
-        </el-steps>
-        <div style="margin-top:12px;color:#666">{{ taskStatus.msg }}</div>
-        <div v-if="taskStatus.status === 'done'" style="margin-top:8px;color:#67c23a">
-          完成：{{ doneCount }} 篇入库</div>
-      </div>
-      <template #footer>
-        <el-button v-if="taskStatus && taskStatus.status === 'done'" type="primary" @click="finishImport">完成</el-button>
-      </template>
-    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { scanYuque, precheckYuque, recheckYuque, importYuque, type YuqueBook, type YuqueDoc, type PrecheckItem } from '../api/yuque'
 import { trackTask, useTasks } from '../stores/tasks'
-import { pollTask, deletePaper, type TaskStatus } from '../api/papers'
+import { deletePaper } from '../api/papers'
+
+const tasks = useTasks()
 
 const books = ref<YuqueBook[]>([])
 const activeBook = ref<string[]>([])
@@ -84,16 +70,9 @@ const prechecking = ref(false)
 interface CheckRow extends PrecheckItem { _query: string; _reloading: boolean; _import: boolean }
 const checkItems = ref<CheckRow[]>([])
 
-const progDlg = ref(false)
 const importing = ref(false)
-const taskStatus = ref<TaskStatus | null>(null)
-let pollTimer: ReturnType<typeof setInterval> | null = null
 
 const importableCount = computed(() => checkItems.value.filter(it => it._import && it.aid).length)
-const doneCount = computed(() => taskStatus.value?.paper_ids?.length ?? 0)
-
-const STAGES = ['arxiv_search', 'chunking', 'embedding', 'reporting', 'graphing', 'extracting']
-function stageIdx(s: string) { return Math.max(0, STAGES.indexOf(s)) }
 
 async function loadScan() {
   scanLoading.value = true
@@ -105,6 +84,14 @@ async function loadScan() {
   finally { scanLoading.value = false }
 }
 onMounted(loadScan)
+
+// 监听 yuque_import 任务完成（跨页轮询）→ 刷新 scan（已导入项变禁用）
+watch(() => tasks.items.find(t => t.kind === 'yuque_import' && t.status === 'done'),
+  (doneItem, prev) => {
+    if (doneItem && (!prev || prev.task_id !== doneItem.task_id)) {
+      loadScan()
+    }
+  })
 
 async function reimport(file: string, d: any) {
   const pid = d.imported_paper_id
@@ -163,22 +150,10 @@ async function doImport() {
   try {
     const r = await importYuque(docs)
     trackTask(r.task_id, 'yuque_import', `${r.count} 篇`)
-    checkDlg.value = false
-    progDlg.value = true
-    pollTask(r.task_id).then(t => { taskStatus.value = t })  // 初始
-    pollTimer = setInterval(async () => {
-      const t = await pollTask(r.task_id)
-      taskStatus.value = t
-      if (t.status === 'done' || t.status === 'failed') {
-        if (pollTimer) { clearInterval(pollTimer); pollTimer = null }
-        if (t.status === 'done') { await loadScan(); selected.value = [] }
-      }
-    }, 2000)
-  } catch (e: any) { ElMessage.error('导入失败：' + (e.message || e)); importing.value = false }
+    checkDlg.value = false          // 关闭预检弹窗，不阻塞
+    ElMessage.success('已提交导入，进度见右侧任务面板')
+    selected.value = []
+  } catch (e: any) { ElMessage.error('导入失败：' + (e.message || e)) }
+  finally { importing.value = false }
 }
-
-function finishImport() {
-  progDlg.value = false; importing.value = false; taskStatus.value = null
-}
-onUnmounted(() => { if (pollTimer) clearInterval(pollTimer) })
 </script>

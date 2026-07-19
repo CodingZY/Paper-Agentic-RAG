@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // 顶层布局壳：导航 + 路由出口
 import { useRoute } from 'vue-router'
+import TaskDrawer from './components/TaskDrawer.vue'
 const route = useRoute()
 </script>
 
@@ -21,6 +22,7 @@ const route = useRoute()
     <el-main style="padding:0">
       <router-view />
     </el-main>
+    <TaskDrawer />
   </el-container>
 </template>
 
