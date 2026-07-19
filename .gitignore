@@ -51,6 +51,9 @@ logs/
 *.swp
 *.swo
 
+# ===== superpowers 工具 scratch（briefs/reports/diffs/ledger/brainstorm，不入库）=====
+.superpowers/
+
 # ===== IDE / OS =====
 .idea/
 .vscode/

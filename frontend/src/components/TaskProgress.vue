@@ -68,7 +68,7 @@ function yuqueResults(t: any) {
       </el-steps>
       <!-- arxiv 下载入库清单 -->
       <div v-if="t.kind === 'arxiv_download' && t.status === 'done' && ingested(t).length"
-        style="margin-top:8px;border-top:1px dashed #dcdfe6;padding-top:6px">
+        style="margin-top:8px;border-top:1px dashed var(--border);padding-top:6px">
         <div style="font-size:12px;color:var(--ink-2);margin-bottom:4px">
           已入库 {{ ingested(t).length }} 篇 →
           <router-link to="/papers" style="color:var(--accent)">去论文库查看</router-link>
@@ -80,7 +80,7 @@ function yuqueResults(t: any) {
       </div>
       <!-- yuque 导入清单（含 skipped/error） -->
       <div v-if="t.kind === 'yuque_import' && t.status === 'done' && yuqueResults(t).length"
-        style="margin-top:8px;border-top:1px dashed #dcdfe6;padding-top:6px">
+        style="margin-top:8px;border-top:1px dashed var(--border);padding-top:6px">
         <div style="font-size:12px;color:var(--ink-2);margin-bottom:4px">
           处理 {{ yuqueResults(t).length }} 篇 →
           <router-link to="/papers" style="color:var(--accent)">去论文库查看</router-link>
