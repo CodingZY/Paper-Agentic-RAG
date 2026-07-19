@@ -47,8 +47,8 @@ async function startDownload(req: any) {
 
 <template>
   <div style="padding:16px;overflow:auto;height:100%">
-    <h3>🔍 arxiv 联网检索</h3>
-    <p style="color:#909399;font-size:13px">
+    <h3 class="pa-title-serif">🔍 arxiv 联网检索</h3>
+    <p style="color:var(--muted);font-size:13px">
       提问会被 LLM 转成 arxiv 检索式（cat: + ti:/abs: + AND/OR），只检索近 3 年（cutoff）。
     </p>
 
@@ -60,7 +60,7 @@ async function startDownload(req: any) {
       <el-button type="primary" :loading="searching" @click="doSearch">检索预览</el-button>
       <el-button @click="downloadByQuery" :disabled="!usedQuery">按当前检索式下载入库</el-button>
     </div>
-    <div v-if="usedQuery" style="font-size:12px;color:#909399;margin-bottom:12px">
+    <div v-if="usedQuery" style="font-size:12px;color:var(--muted);margin-bottom:12px">
       实际检索式：<code>{{ usedQuery }}</code>
     </div>
 
@@ -71,12 +71,12 @@ async function startDownload(req: any) {
       <el-table-column label="标题" min-width="300">
         <template #default="{ row }">
           <el-link type="primary" :href="row.pdf_url" target="_blank">{{ row.title }}</el-link>
-          <div style="font-size:12px;color:#909399">{{ row.published }} · {{ row.aid }}</div>
+          <div style="font-size:12px;color:var(--muted)">{{ row.published }} · {{ row.aid }}</div>
         </template>
       </el-table-column>
       <el-table-column label="摘要" min-width="400">
         <template #default="{ row }">
-          <span style="font-size:12px;color:#606266">{{ row.abstract.slice(0,180) }}…</span>
+          <span style="font-size:12px;color:var(--ink-2)">{{ row.abstract.slice(0,180) }}…</span>
         </template>
       </el-table-column>
       <el-table-column label="操作" width="120">
@@ -85,7 +85,7 @@ async function startDownload(req: any) {
         </template>
       </el-table-column>
     </el-table>
-    <div v-else-if="!searching" style="color:#909399;padding:40px;text-align:center">
+    <div v-else-if="!searching" style="color:var(--muted);padding:40px;text-align:center">
       输入提问后检索，结果会显示在此（仅近 3 年）
     </div>
   </div>

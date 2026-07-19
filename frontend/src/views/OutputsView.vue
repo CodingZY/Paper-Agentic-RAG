@@ -44,20 +44,20 @@ const fmtSize = (s: number) => s < 1024 ? `${s}B` : `${(s / 1024).toFixed(1)}KB`
 
 <template>
   <div style="display:flex;height:100%">
-    <div style="width:300px;border-right:1px solid #ebeef5;overflow:auto;padding:8px">
+    <div style="width:300px;border-right:1px solid var(--border);overflow:auto;padding:8px">
       <div style="display:flex;align-items:center;margin-bottom:8px">
-        <h4 style="margin:0;flex:1">📄 文档</h4>
+        <h4 class="pa-title-serif" style="margin:0;flex:1">📄 文档</h4>
         <el-button size="small" :loading="loading" @click="load">刷新</el-button>
       </div>
-      <div v-if="!docs.length && !loading" style="color:#c0c4cc;font-size:13px;padding:20px;text-align:center">
+      <div v-if="!docs.length && !loading" style="color:var(--muted);font-size:13px;padding:20px;text-align:center">
         暂无文档<br/><span style="font-size:12px">在「问答」页点「保存为文档」生成</span>
       </div>
       <div v-for="d in docs" :key="d.name"
         :style="{padding:'8px',cursor:'pointer',borderRadius:'4px',marginBottom:'4px',
-          background: current?.name===d.name ? '#ecf5ff' : 'transparent'}"
+          background: current?.name===d.name ? 'var(--surface-2)' : 'transparent'}"
         @click="open(d)">
         <div style="font-size:13px;font-weight:500">{{ d.title }}</div>
-        <div style="display:flex;justify-content:space-between;font-size:11px;color:#909399">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted)">
           <span>{{ fmtTime(d.mtime) }}</span>
           <span>
             {{ fmtSize(d.size) }}
@@ -67,11 +67,11 @@ const fmtSize = (s: number) => s < 1024 ? `${s}B` : `${(s / 1024).toFixed(1)}KB`
       </div>
     </div>
     <div style="flex:1;overflow:auto;padding:20px">
-      <div v-if="!current" style="color:#c0c4cc;text-align:center;padding:80px">
+      <div v-if="!current" style="color:var(--muted);text-align:center;padding:80px">
         选择左侧文档查看内容
       </div>
       <div v-else>
-        <h2>{{ current.title }}</h2>
+        <h2 class="pa-title-serif">{{ current.title }}</h2>
         <div class="md-body" v-html="html"></div>
       </div>
     </div>
@@ -81,6 +81,6 @@ const fmtSize = (s: number) => s < 1024 ? `${s}B` : `${(s / 1024).toFixed(1)}KB`
 <style scoped>
 .md-body :deep(h1),.md-body :deep(h2){margin:12px 0 8px}
 .md-body :deep(p){line-height:1.7;margin:6px 0}
-.md-body :deep(code){background:#f5f7fa;padding:1px 4px;border-radius:3px}
-.md-body :deep(pre){background:#f5f7fa;padding:8px;border-radius:4px;overflow:auto}
+.md-body :deep(code){background:var(--surface-2);padding:1px 4px;border-radius:3px}
+.md-body :deep(pre){background:var(--surface-2);padding:8px;border-radius:4px;overflow:auto}
 </style>

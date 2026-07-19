@@ -1,6 +1,6 @@
 <template>
   <div style="max-width:900px;margin:20px auto">
-    <h2>语雀导入</h2>
+    <h2 class="pa-title-serif">语雀导入</h2>
     <div v-if="scanLoading" style="color:#888">加载语雀导出…</div>
     <el-collapse v-else v-model="activeBook" style="margin-top:12px">
       <el-collapse-item v-for="b in books" :key="b.file" :name="b.file">

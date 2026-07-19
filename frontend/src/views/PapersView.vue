@@ -73,6 +73,7 @@ async function onDel(p: Paper) {
 }
 
 async function openDetail(p: Paper) {
+  relatedNotes.value = []
   try {
     detail.value = await fetchPaperDetail(p.id)
     detailOpen.value = true
@@ -91,7 +92,7 @@ const fmtDate = (d: string | null) => d || '—'
   <div style="display:flex;height:100%">
     <div style="flex:1;padding:16px;overflow:auto">
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
-        <h3 style="margin:0">📚 论文库</h3>
+        <h3 class="pa-title-serif" style="margin:0">📚 论文库</h3>
         <el-tag type="info">共 {{ papers.length }} 篇</el-tag>
         <el-input v-model="kw" placeholder="按标题/文件名/年份过滤" clearable style="width:260px" />
         <el-button :loading="loading" @click="load">刷新</el-button>
@@ -111,7 +112,7 @@ const fmtDate = (d: string | null) => d || '—'
         <el-table-column label="标题" min-width="280">
           <template #default="{ row }">
             <el-link type="primary" @click="openDetail(row)">{{ row.title || '(无标题)' }}</el-link>
-            <div style="font-size:12px;color:#909399">{{ row.filename }}</div>
+            <div style="font-size:12px;color:var(--muted)">{{ row.filename }}</div>
           </template>
         </el-table-column>
         <el-table-column prop="year" label="年份" width="80" />
@@ -137,7 +138,7 @@ const fmtDate = (d: string | null) => d || '—'
     <!-- 详情抽屉 -->
     <el-drawer v-model="detailOpen" :title="detail?.title" size="480px" direction="rtl">
       <template v-if="detail">
-        <p style="color:#909399">{{ detail.year ?? '—' }} · {{ detail.source }} · {{ detail.chunks }} chunks</p>
+        <p style="color:var(--muted)">{{ detail.year ?? '—' }} · {{ detail.source }} · {{ detail.chunks }} chunks</p>
         <h4>摘要</h4>
         <p style="font-size:13px;line-height:1.6">{{ detail.abstract || '—' }}</p>
         <h4>关键词</h4>
@@ -152,13 +153,13 @@ const fmtDate = (d: string | null) => d || '—'
             <span style="font-size:12px;white-space:pre-wrap">{{ typeof v==='string'?v:JSON.stringify(v) }}</span>
           </el-descriptions-item>
         </el-descriptions>
-        <p v-else style="color:#909399;font-size:13px">无报告</p>
+        <p v-else style="color:var(--muted);font-size:13px">无报告</p>
         <h4 style="margin-top:12px">相关札记</h4>
         <div v-if="relatedNotes.length">
           <router-link v-for="n in relatedNotes" :key="n.name" :to="`/notes?open=${encodeURIComponent(n.name)}`"
             class="pa-chip" style="margin:2px">{{ n.title }}</router-link>
         </div>
-        <p v-else style="color:#909399;font-size:13px">无关联札记</p>
+        <p v-else style="color:var(--muted);font-size:13px">无关联札记</p>
       </template>
     </el-drawer>
   </div>

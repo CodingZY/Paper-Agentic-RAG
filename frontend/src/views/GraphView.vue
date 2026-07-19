@@ -9,8 +9,11 @@ import { GraphChart } from 'echarts/charts'
 import { TooltipComponent, LegendComponent, TitleComponent } from 'echarts/components'
 import VChart from 'vue-echarts'
 import { fetchGraph, fetchNeighbors, type GraphData, type GraphNode, type SharedEntityPair } from '../api/graph'
+import { useTheme } from '../stores/theme'
 
 use([CanvasRenderer, GraphChart, TooltipComponent, LegendComponent, TitleComponent])
+
+const { effective } = useTheme()
 
 // ---- 状态 ----
 const data = shallowRef<GraphData | null>(null)
@@ -53,9 +56,9 @@ const realYears = computed(() => {
 const UNKNOWN_YEAR = -1
 const PALETTE = ['#5470c6', '#91cc75', '#fac858', '#ee6666', '#73c0de', '#3ba272', '#fc8452', '#9a60b4']
 function colorOfYear(year: number | null): string {
-  if (year == null) return '#999'
+  if (year == null) return effective.value === 'night' ? '#A89C86' : '#7A8678'
   const idx = years.value.indexOf(year)
-  return idx >= 0 ? PALETTE[idx % PALETTE.length] : '#999'
+  return idx >= 0 ? PALETTE[idx % PALETTE.length] : (effective.value === 'night' ? '#A89C86' : '#7A8678')
 }
 
 // ---- 过滤后的节点/边 ----
@@ -77,6 +80,10 @@ const visibleEdges = computed(() =>
 
 // ---- ECharts option ----
 const option = computed(() => {
+  const isNight = effective.value === 'night'
+  const bgColor = isNight ? '#221E1A' : '#F5F4EC'
+  const textColor = isNight ? '#EFE6D6' : '#2F3A30'
+  const lineColor = isNight ? '#4A4137' : '#CDD6BF'
   const nodes = visibleNodes.value.map(n => {
     const isSeed = selected.value?.paper_id === n.paper_id
     const isNb = neighborIds.value.has(n.paper_id)
@@ -88,7 +95,7 @@ const option = computed(() => {
       category: years.value.indexOf(n.year ?? -1),
       itemStyle: { color: colorOfYear(n.year), opacity: dim ? 0.25 : 1,
                    borderColor: isSeed ? '#000' : (isNb ? '#f00' : undefined), borderWidth: isSeed || isNb ? 3 : 1 },
-      label: { show: true, position: 'bottom', fontSize: 11 },
+      label: { show: true, position: 'bottom', fontSize: 11, color: textColor },
       // 原始数据（点击用）
       _raw: n,
     }
@@ -100,6 +107,7 @@ const option = computed(() => {
     _shared: e.shared_entities,
   }))
   return {
+    backgroundColor: bgColor,
     tooltip: {
       formatter: (p: any) => {
         if (p.dataType === 'edge') {
@@ -113,14 +121,14 @@ const option = computed(() => {
         return `<b>${n.title}</b><br/>year: ${n.year ?? '—'}<br/>关键词: ${n.top_keywords.join(', ') || '—'}<br/>实体: ${n.top_entities.map(e => e.name).join(', ') || '—'}`
       },
     },
-    legend: [{ data: years.value.map(y => y === UNKNOWN_YEAR ? '未知年份' : String(y)), top: 10 }],
+    legend: [{ data: years.value.map(y => y === UNKNOWN_YEAR ? '未知年份' : String(y)), top: 10, textStyle: { color: textColor } }],
     series: [{
       type: 'graph', layout: 'force', roam: true, draggable: true,
       categories: years.value.map(y => ({ name: y === UNKNOWN_YEAR ? '未知年份' : String(y) })),
       force: { repulsion: 240, edgeLength: [80, 200], gravity: 0.08 },
       data: nodes, links, focusNodeAdjacency: true,
       edgeSymbol: ['none', 'none'],
-      lineStyle: { color: '#aaa', curveness: 0.1 },
+      lineStyle: { color: lineColor, curveness: 0.1 },
       emphasis: { focus: 'adjacency', lineStyle: { width: 6 } },
     }],
   }
@@ -150,32 +158,32 @@ function clearHighlight() {
 <template>
   <div style="display:flex;height:100%">
     <!-- 左侧控制栏 -->
-    <div style="width:260px;padding:12px;border-right:1px solid #ebeef5;overflow:auto">
-      <h3 style="margin:4px 0 12px">🕸️ 知识图谱</h3>
+    <div style="width:260px;padding:12px;border-right:1px solid var(--border);overflow:auto">
+      <h3 class="pa-title-serif" style="margin:4px 0 12px">🕸️ 知识图谱</h3>
       <el-button type="primary" :loading="loading" @click="load" style="margin-bottom:12px">刷新数据</el-button>
       <el-input v-model="kwFilter" placeholder="按关键词/实体过滤" clearable style="margin-bottom:12px" />
-      <div style="margin-bottom:4px;font-size:13px;color:#606266">年份下限：{{ yearMin ?? '不限' }}</div>
+      <div style="margin-bottom:4px;font-size:13px;color:var(--ink-2)">年份下限：{{ yearMin ?? '不限' }}</div>
       <el-slider v-model="yearMin" :min="realYears[0] ?? 2010" :max="realYears[realYears.length - 1] ?? 2026"
                  :step="1" show-stopper :marks="false" />
       <el-button size="small" @click="yearMin = null; kwFilter = ''" style="margin-top:8px">重置过滤</el-button>
       <el-divider />
-      <div style="font-size:13px;color:#909399">
+      <div style="font-size:13px;color:var(--muted)">
         节点：{{ data?.count?.nodes ?? 0 }} · 边：{{ visibleEdges.length }}（weight≥{{ WEIGHT_THRESHOLD }}）
       </div>
-      <div style="font-size:12px;color:#909399;margin-top:8px">
+      <div style="font-size:12px;color:var(--muted);margin-top:8px">
         点击节点高亮 1 跳邻居（推理类图扩展路径）；滚轮缩放、拖拽平移。
       </div>
     </div>
 
     <!-- 图谱画布 -->
     <div style="flex:1;position:relative">
-      <div v-if="loading" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#909399">
+      <div v-if="loading" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted)">
         加载中…
       </div>
-      <div v-else-if="error" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#f56c6c">
+      <div v-else-if="error" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--danger)">
         {{ error }}
       </div>
-      <div v-else-if="!data?.nodes?.length" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#909399">
+      <div v-else-if="!data?.nodes?.length" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted)">
         暂无图谱数据，请先上传 / 检索论文入库
       </div>
       <v-chart v-else :option="option" autoresize style="height:100%;width:100%" @click="onChartClick" />
@@ -184,7 +192,7 @@ function clearHighlight() {
     <!-- 节点详情抽屉 -->
     <el-drawer v-model="drawerOpen" :title="selected?.title" size="360px" direction="rtl">
       <template v-if="selected">
-        <p style="color:#909399">{{ selected.year ?? '—' }} · paper_id {{ selected.paper_id }}</p>
+        <p style="color:var(--muted)">{{ selected.year ?? '—' }} · paper_id {{ selected.paper_id }}</p>
         <h4>关键词</h4>
         <el-tag v-for="k in selected.top_keywords" :key="k" style="margin:2px">{{ k }}</el-tag>
         <h4 style="margin-top:12px">类型化实体</h4>
@@ -194,7 +202,7 @@ function clearHighlight() {
         <h4 style="margin-top:12px">摘要</h4>
         <p style="font-size:13px;line-height:1.6">{{ selected.top_summary }}</p>
         <h4 style="margin-top:12px">1 跳邻居（weight≥{{ WEIGHT_THRESHOLD }}）</h4>
-        <div v-if="neighborIds.size === 0" style="color:#909399;font-size:13px">无邻居</div>
+        <div v-if="neighborIds.size === 0" style="color:var(--muted);font-size:13px">无邻居</div>
         <div v-for="pid in neighborIds" :key="pid" style="font-size:13px;margin:2px 0">
           {{ data?.nodes.find(n => n.paper_id === pid)?.title ?? '#' + pid }}
         </div>
