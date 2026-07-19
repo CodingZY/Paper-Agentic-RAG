@@ -34,6 +34,11 @@ logger = logging.getLogger("paper_agent.graph")
 SEMANTIC_ALPHA = 0.5            # weight = α·paper_cos + (1-α)·entity_cos
 COS_THRESHOLD = 0.55           # 连边阈值：weight≥此值才连边（case2 校准，默认起点）
 TOP_K_ENTITY = 3               # entity_cos 取 top-3 实体对均值；同时即 shared_entities tooltip
+# v2.1 B2：paper_cos 下限门。有 paper_cos 且 < floor → 跨主题论文，即使 entity_cos 高也断
+# （防通用术语如 'language model'/'transformer' 跨域抬高 entity_cos 误连；None 不卡防孤立）
+# v2.1 C 网格校准：真实 case2 上正样本(家族)paper_cos≥0.662、负样本(MemGPT跨主题)paper_cos≤0.428，
+# 0.45 居中分隔。校准脚本 backend/tests/calibrate_graph_v21.py。
+PAPER_COS_FLOOR = 0.45
 
 # ---- 旧 Dice 阈值（仅旧合成单测/注释历史；B3 后真实建图走上面 COS_THRESHOLD/SEMANTIC_ALPHA）----
 MIN_ENTITY_OVERLAP = 2     # [已废弃] B3 丢弃 shared_count 计数门，保留仅为旧引用兼容
@@ -118,13 +123,17 @@ def _aggregate_entity(pair_scores: List[Dict[str, Any]],
 
 def _combine_weight(paper_cos: Optional[float], entity_cos: Optional[float],
                     alpha: float) -> float:
-    """weight = α·paper_cos + (1-α)·entity_cos。
+    """weight = α·paper_cos + (1-α)·entity_cos（v2.1 A1 对称回退）。
 
-    - paper_cos 缺失（无 abstract 向量）→ 0.0（该对跳过不连边）；
-    - entity_cos 缺失（一侧无实体/无实体向量）→ 回退 paper_cos（"单凭论文级连边"）。
+    - 双侧都缺（None/None）→ 0.0（无任何信号，跳过）；
+    - 仅一侧缺 → 回退另一侧（paper_cos 缺→用 entity_cos；entity_cos 缺→用 paper_cos）；
+      对称回退修正旧 bug：旧版 paper_cos=None 直接归 0，导致缺 abstract 向量的论文即使
+      entity_cos=1.0 也孤立（如 DetCLIPv3↔DetCLIPv2 实体完美匹配却被判 weight=0）。
     """
-    if paper_cos is None:
+    if paper_cos is None and entity_cos is None:
         return 0.0
+    if paper_cos is None:
+        return float(entity_cos)
     if entity_cos is None:
         return float(paper_cos)
     return alpha * float(paper_cos) + (1.0 - alpha) * float(entity_cos)
@@ -210,15 +219,26 @@ def pair_overlap(node_a: Dict[str, Any], node_b: Dict[str, Any],
 def evaluate_pair(node_a: Dict[str, Any], node_b: Dict[str, Any],
                   cos_threshold: float = COS_THRESHOLD,
                   alpha: float = SEMANTIC_ALPHA,
+                  paper_cos_floor: Optional[float] = PAPER_COS_FLOOR,
                   ent_cache: Optional[Dict[str, List[float]]] = None,
                   abs_cache: Optional[Dict[int, List[float]]] = None
                   ) -> Optional[Dict[str, Any]]:
-    """评估两节点是否连边（B3 语义）。weight>=cos_threshold 返回 {shared, weight, mode, ...}，否则 None。
+    """评估两节点是否连边（B3 语义 + v2.1 B2 paper_cos 下限门）。
+
+    连边条件：weight>=cos_threshold **且** paper_cos 门通过：
+    - paper_cos 缺失（None，缺 abstract 向量）→ 不卡门（A1 回退 entity_cos 判断，防孤立）；
+    - paper_cos 存在但 < paper_cos_floor → 跨主题论文，即使 entity_cos 高也断（防通用术语误连）；
+    - paper_cos >= floor → 正常走 weight 阈值。
+    weight>=cos_threshold 返回 {shared, weight, mode, ...}，否则 None。
 
     无 shared_count 计数门——纯语义，精确串交集为 0 也可连边（修正 DINO 家族 Dice≈0.15 不连边失真）。
     """
     ov = pair_overlap(node_a, node_b, alpha=alpha, ent_cache=ent_cache, abs_cache=abs_cache)
     if ov["weight"] < cos_threshold:
+        return None
+    # B2 paper_cos 下限门：仅对有 paper_cos 的对卡（None 不卡，防缺向量孤立）
+    if paper_cos_floor is not None and ov["paper_cos"] is not None \
+            and ov["paper_cos"] < paper_cos_floor:
         return None
     return {"shared": ov["shared_entities"], "weight": ov["weight"], "mode": ov["mode"],
             "paper_cos": ov["paper_cos"], "entity_cos": ov["entity_cos"]}
@@ -229,7 +249,8 @@ def evaluate_pair(node_a: Dict[str, Any], node_b: Dict[str, Any],
 # ============================================================
 def build_edges(paper_ids: Optional[Iterable[int]] = None,
                 cos_threshold: float = COS_THRESHOLD,
-                alpha: float = SEMANTIC_ALPHA) -> int:
+                alpha: float = SEMANTIC_ALPHA,
+                paper_cos_floor: Optional[float] = PAPER_COS_FLOOR) -> int:
     """对给定论文两两算语义连边并写入 graph_edges。
 
     - paper_ids 为 None 时对全部 graph_nodes 建图；否则只对这些 paper 建图
@@ -282,16 +303,21 @@ def build_edges(paper_ids: Optional[Iterable[int]] = None,
             va, vb = abs_cache.get(pa), abs_cache.get(pb)
             paper_cos = _cosine(va, vb) if (va and vb) else None
             if va is None or vb is None:
-                logger.warning("build_edges: paper %s↔%s 缺 abstract 向量，该对跳过", pa, pb)
+                # v2.1 A1：缺 abstract 向量不再跳过，weight 回退 entity_cos（仍可连边）
+                logger.info("build_edges: paper %s↔%s 缺 abstract 向量，weight 回退 entity_cos", pa, pb)
             ents_a = _entity_vec_pairs(a, cache=ent_cache)
             ents_b = _entity_vec_pairs(b, cache=ent_cache)
             res = score_pair(ents_a, ents_b, paper_cos, alpha)
             if res["weight"] < cos_threshold:
                 continue
+            # B2 paper_cos 下限门：有 paper_cos 且低于 floor → 跨主题，不连（None 不卡，防缺向量孤立）
+            if paper_cos_floor is not None and paper_cos is not None \
+                    and paper_cos < paper_cos_floor:
+                continue
             mysql.upsert_graph_edge(pa, pb, res["shared_entities"], res["weight"])
             n_edges += 1
-    logger.info("build_edges(B3): %d 篇论文 → %d 条边（α=%s, weight≥%s）",
-                len(nodes), n_edges, alpha, cos_threshold)
+    logger.info("build_edges(B3): %d 篇论文 → %d 条边（α=%s, weight≥%s, paper_cos_floor=%s）",
+                len(nodes), n_edges, alpha, cos_threshold, paper_cos_floor)
     return n_edges
 
 
