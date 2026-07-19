@@ -8,8 +8,10 @@ const LS_KEY = 'pa:theme:override'
 const DAY_START = 6
 const DAY_END = 18
 
-const mode = ref<Mode>(localStorage.getItem(LS_KEY) as Mode || 'auto')
+const STORED = localStorage.getItem(LS_KEY)
+const mode = ref<Mode>(STORED === 'day' || STORED === 'night' || STORED === 'auto' ? STORED : 'auto')
 let timer: number | undefined
+let initialized = false
 
 function hourNow(): number {
   // 直接 new Date() —— 浏览器侧无限制（脚本限制只在 workflow 里）
@@ -47,6 +49,8 @@ export function useTheme() {
 }
 
 export function initTheme() {
+  if (initialized) return
+  initialized = true
   apply()
   watch(effective, apply)
   scheduleNextCross()
