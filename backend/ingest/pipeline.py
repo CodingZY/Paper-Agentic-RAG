@@ -275,12 +275,14 @@ def build_graph(paper_ids: List[int],
 
 def ingest_yuque(title: str, md_text: str, slug: str,
                  on_stage: Optional[Callable[[str, str], None]] = None,
-                 tracer=None) -> Dict[str, Any]:
+                 tracer=None,
+                 aid: Optional[str] = None) -> Dict[str, Any]:
     """语雀笔记 → 论文入库：arxiv 搜元数据（不下载PDF/不MinerU）+ 语雀md当正文。
 
     :param title: 论文题（= 语雀文档标题）。
     :param md_text: 语雀 Lake HTML 转出的 md（yuque_parser.html_to_md）。
     :param slug: 语雀文档 slug，作为 filename（幂等去重）。
+    :param aid: 给定则用 search_by_id 精确取（确认后的最终匹配），None 则用 search_top1(title)。
     :return: {"paper_id","slug","skipped","chunks","reason?"}。skipped=True 表示 arxiv 未找到。
     """
     def _stage(stage: str, msg: str = ""):
@@ -303,11 +305,18 @@ def ingest_yuque(title: str, md_text: str, slug: str,
         return {"paper_id": existing["id"], "slug": slug, "skipped": True,
                 "chunks": len(mysql.get_chunks(existing["id"])), "reason": "已完整入库"}
 
-    # ---- arxiv 搜元数据 ----
-    _stage("arxiv_search", f"arxiv 搜索: {title}")
+    # ---- arxiv 搜元数据（aid 优先精确搜，None 回退标题搜）----
+    _stage("arxiv_search", f"arxiv 搜索: {aid or title}")
     sp = _span("arxiv_search")
     try:
-        result = arxiv_dl.search_top1(title)
+        if aid:
+            try:
+                result = arxiv_dl.search_by_id(aid)
+            except (AssertionError, Exception) as e:
+                logger.warning("ingest_yuque search_by_id(%s) 失败: %s", aid, e)
+                result = None
+        else:
+            result = arxiv_dl.search_top1(title)
     finally:
         if sp:
             sp.finish()
