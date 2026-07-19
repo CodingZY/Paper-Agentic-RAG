@@ -271,3 +271,128 @@ def build_graph(paper_ids: List[int],
     返回写入边数。
     """
     return graph.build_edges(paper_ids=paper_ids, cos_threshold=cos_threshold, alpha=alpha)
+
+
+def ingest_yuque(title: str, md_text: str, slug: str,
+                 on_stage: Optional[Callable[[str, str], None]] = None,
+                 tracer=None) -> Dict[str, Any]:
+    """语雀笔记 → 论文入库：arxiv 搜元数据（不下载PDF/不MinerU）+ 语雀md当正文。
+
+    :param title: 论文题（= 语雀文档标题）。
+    :param md_text: 语雀 Lake HTML 转出的 md（yuque_parser.html_to_md）。
+    :param slug: 语雀文档 slug，作为 filename（幂等去重）。
+    :return: {"paper_id","slug","skipped","chunks","reason?"}。skipped=True 表示 arxiv 未找到。
+    """
+    def _stage(stage: str, msg: str = ""):
+        if on_stage:
+            try:
+                on_stage(stage, msg)
+            except Exception:
+                pass
+
+    def _span(name: str):
+        return tracer.span(name) if tracer is not None else None
+
+    # ---- 幂等：slug 已完整入库 → 跳过 ----
+    existing = mysql.get_paper_by_filename(slug)
+    if existing and _is_complete(existing["id"]):
+        logger.info("ingest_yuque 跳过(已完整入库): %s -> paper_id=%s", slug, existing["id"])
+        _stage("done", "已完整入库，跳过")
+        if tracer is not None:
+            sp = tracer.span("skip"); sp.record(skipped=True, existing_paper_id=existing["id"]); sp.finish()
+        return {"paper_id": existing["id"], "slug": slug, "skipped": True,
+                "chunks": len(mysql.get_chunks(existing["id"])), "reason": "已完整入库"}
+
+    # ---- arxiv 搜元数据 ----
+    _stage("arxiv_search", f"arxiv 搜索: {title}")
+    sp = _span("arxiv_search")
+    try:
+        result = arxiv_dl.search_top1(title)
+    finally:
+        if sp:
+            sp.finish()
+    if result is None:
+        _stage("skipped", "arxiv 未找到该论文")
+        if tracer is not None:
+            sp = tracer.span("skip"); sp.record(skipped=True, reason="arxiv_not_found"); sp.finish()
+        return {"paper_id": None, "slug": slug, "skipped": True, "reason": "arxiv 未找到"}
+    meta = arxiv_dl.to_metadata(result)
+
+    # ---- 入 arxiv_papers（filename=slug，pdf_url 真实但不下PDF）----
+    _stage("analyzing", "入库论文元数据…")
+    rec = mysql.insert_paper(filename=slug, title=meta["title"],
+                             abstract=meta["abstract"], authors=meta["authors"],
+                             date=meta["date"], pdf_url=meta["pdf_url"])
+    paper_id = rec["id"]
+    paper = mysql.get_paper(paper_id)
+
+    # ---- 语雀 md 分块 → paper_chunks（直接处理 md 字符串，不落盘）----
+    _stage("chunking", "笔记分块入库…")
+    sp = _span("chunk")
+    try:
+        import pandas as _pd
+        blocks = parser._md_txt_to_blocks(md_text)
+        rows = parser._sections_from_blocks(blocks)
+        df = _pd.DataFrame(rows, columns=["content", "path", "page_nums", "type"])
+        n = chunker.chunk_and_store(df, paper_id)
+    finally:
+        if sp:
+            sp.finish()
+
+    # ---- 向量化 chunk ----
+    _stage("embedding", "向量化中…")
+    sp = _span("embed")
+    try:
+        qdrant.ensure_collections()
+        embed.embed_chunks(paper_id)
+    finally:
+        if sp:
+            sp.finish()
+
+    # ---- LLM 七字段报告（主体语雀 md + arxiv abstract 补缺）----
+    _stage("reporting", "LLM 生成报告…")
+    sp = _span("llm_report")
+    try:
+        report_input = f"论文阅读笔记：\n{md_text}\n\narxiv 摘要（补充信息）：\n{meta.get('abstract', '')}"
+        report_obj = metadata.generate_report(report_input)
+    finally:
+        if sp:
+            sp.finish()
+    if report_obj is None:
+        logger.warning("ingest_yuque: 报告生成失败 %s，继续", slug)
+    else:
+        metadata.store_report(paper_id, report_obj)
+    report = report_obj.model_dump() if report_obj else {}
+
+    # ---- keywords/entities → graph_node（用 arxiv abstract）----
+    _stage("extracting", "抽取关键词/实体…")
+    sp = _span("llm_keywords")
+    try:
+        ke = metadata.extract_keywords_entities(meta["abstract"])
+    finally:
+        if sp:
+            sp.finish()
+    if ke is None:
+        logger.warning("ingest_yuque: keywords/entities 失败 %s", slug)
+        ke = metadata.KeywordsEntities(top_keywords=[], top_entities=[])
+    metadata.store_graph_node(paper_id, ke, meta["abstract"])
+
+    # ---- abstract 向量入 paper_abstracts ----
+    chunk_meta = embed.build_chunk_metadata(paper, report, ke.keywords, ke.entities)
+    embed.embed_abstract(paper_id, chunk_meta)
+
+    # ---- 建图（新论文 + 已有 node）----
+    _stage("graphing", "建立图谱连边…")
+    sp = _span("graph")
+    try:
+        all_node_pids = [n["paper_id"] for n in mysql.list_graph_nodes()]
+        build_graph(list(set(all_node_pids + [paper_id])))
+    except Exception as e:
+        logger.warning("ingest_yuque build_graph 失败(不阻断): %s", e)
+    finally:
+        if sp:
+            sp.finish()
+
+    _stage("done", f"入库完成，{n} chunks")
+    logger.info("ingest_yuque 完成: %s -> paper_id=%s chunks=%s", slug, paper_id, n)
+    return {"paper_id": paper_id, "slug": slug, "skipped": False, "chunks": n}
