@@ -12,8 +12,11 @@ const visible = computed(() =>
 
 const UPLOAD_STAGES = ['queued', 'parsing', 'analyzing', 'extracting', 'chunking', 'embedding', 'done']
 const ARXIV_STAGES = ['queued', 'downloading', 'ingesting', 'done']
+const YUQUE_STAGES = ['queued', 'arxiv_search', 'chunking', 'embedding', 'reporting', 'extracting', 'graphing', 'done']
 function stages(kind: string) {
-  return kind === 'arxiv_download' ? ARXIV_STAGES : UPLOAD_STAGES
+  if (kind === 'arxiv_download') return ARXIV_STAGES
+  if (kind === 'yuque_import') return YUQUE_STAGES
+  return UPLOAD_STAGES
 }
 function stageIndex(kind: string, s: string) {
   const arr = stages(kind)
@@ -29,6 +32,10 @@ function alertType(t: any) {
 function ingested(t: any) {
   return (t.results || []).filter((r: any) => r && r.paper_id)
 }
+// yuque 导入清单：含 skipped（arxiv 未找到 / 已完整入库）
+function yuqueResults(t: any) {
+  return t.results || []
+}
 </script>
 
 <template>
@@ -39,18 +46,18 @@ function ingested(t: any) {
     <el-alert v-for="t in visible" :key="t.task_id" :type="alertType(t)" :closable="false"
       style="margin-bottom:8px">
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-        <el-tag size="small" :type="t.kind==='upload'?'primary':'warning'">
-          {{ t.kind === 'upload' ? '📤 上传' : '🔍 arxiv 下载' }}
+        <el-tag size="small" :type="t.kind==='upload'?'primary':(t.kind==='arxiv_download'?'warning':'success')">
+          {{ t.kind === 'upload' ? '📤 上传' : (t.kind === 'arxiv_download' ? '🔍 arxiv 下载' : '📥 语雀导入') }}
         </el-tag>
-        <span v-if="t.label" style="font-size:12px;color:#909399;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ t.label }}</span>
+        <span v-if="t.label" style="font-size:12px;color:#909399;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ t.label }}</span>
         <el-steps v-if="!compact" :active="stageIndex(t.kind, t.stage)" align-center
-          finish-status="success" style="min-width:520px" :simple="true">
+          finish-status="success" style="min-width:420px" :simple="true">
           <el-step v-for="s in stages(t.kind).slice(1)" :key="s" :title="s" />
         </el-steps>
         <span style="font-size:13px;color:#606266;flex:1">{{ t.msg || t.stage }}</span>
         <el-button text size="small" @click="clearTask(t.task_id)">清除</el-button>
       </div>
-      <!-- arxiv 下载入库清单：下载后放到哪 -->
+      <!-- arxiv 下载入库清单 -->
       <div v-if="t.kind === 'arxiv_download' && t.status === 'done' && ingested(t).length"
         style="margin-top:8px;border-top:1px dashed #dcdfe6;padding-top:6px">
         <div style="font-size:12px;color:#606266;margin-bottom:4px">
@@ -60,6 +67,26 @@ function ingested(t: any) {
         <div v-for="(r, i) in ingested(t)" :key="i" style="font-size:12px;margin:2px 0;color:#303133">
           <router-link :to="`/papers`" style="color:#409eff">[{{ r.paper_id }}]</router-link>
           {{ r.title || r.filename }}<span style="color:#909399"> · {{ r.chunks ?? 0 }} chunks</span>
+        </div>
+      </div>
+      <!-- yuque 导入清单（含 skipped/error） -->
+      <div v-if="t.kind === 'yuque_import' && t.status === 'done' && yuqueResults(t).length"
+        style="margin-top:8px;border-top:1px dashed #dcdfe6;padding-top:6px">
+        <div style="font-size:12px;color:#606266;margin-bottom:4px">
+          处理 {{ yuqueResults(t).length }} 篇 →
+          <router-link to="/papers" style="color:#409eff">去论文库查看</router-link>
+        </div>
+        <div v-for="(r, i) in yuqueResults(t)" :key="i" style="font-size:12px;margin:2px 0"
+             :style="{color: r.paper_id ? '#303133' : '#909399'}">
+          <span v-if="r.paper_id">
+            <router-link :to="`/papers`" style="color:#409eff">[{{ r.paper_id }}]</router-link>
+            {{ r.title }}<span style="color:#909399"> · {{ r.chunks ?? 0 }} chunks</span>
+          </span>
+          <span v-else>
+            ⏭ {{ r.title || r.slug }}
+            <el-tag size="small" type="info" style="margin-left:4px">跳过</el-tag>
+            <span style="color:#c0c4cc">{{ r.reason || r.error }}</span>
+          </span>
         </div>
       </div>
     </el-alert>
