@@ -57,8 +57,9 @@
 
 ### 3.4 前端 `YuqueView.vue` 改
 
-- 扫描结果按 lakebook 可折叠（el-collapse）展示；`imported` 的 doc checkbox 禁用 + 标"已导入"。
-- 点"预检匹配" → el-dialog 弹窗：
+- **去掉"扫描语雀导出"按钮**：页面加载即调 `/api/yuque/scan`，默认按 `.lakebook` 层级展示。
+- `.lakebook` 列表（el-collapse 或左侧列表）：点某个 lakebook → 展开其下所有文档（title + checkbox）。`imported` 的 doc checkbox 禁用 + 标"已导入"。
+- 勾选未导入的 → 点"预检匹配" → el-dialog 弹窗：
   - 阶段1 loading → 列出每篇对比（yuque_title vs arxiv_title，✓/⚠）
   - 不符的每篇输入框 + "重搜"按钮（调 recheck 更新候选）
   - checkbox 勾选要导入的（匹配默认勾，不符默认不勾）
@@ -68,8 +69,8 @@
 ## 4. 数据流
 
 ```
-扫描（scan，带 imported 标记）
-  → 勾选未导入的
+页面加载即 scan（带 imported 标记）→ 按 .lakebook 层级展示
+  → 点 lakebook 展开文档 → 勾选未导入的
   → 预检（precheck：search_top1 标题搜 + title_match 校验，不入库）
   → 弹窗确认：
       匹配 → 默认勾导入
