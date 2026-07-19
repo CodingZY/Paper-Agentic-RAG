@@ -47,12 +47,12 @@ h1, h2, h3, h4 { color: var(--ink); font-weight: 700; }
 
 /* markdown 正文（问答/札记预览复用） */
 .md-body { color: var(--ink); line-height: 1.7; }
-.md-body :deep(h1), .md-body :deep(h2) { font-family: var(--font-serif); margin: 12px 0 8px; }
-.md-body :deep(p) { margin: 6px 0; }
-.md-body :deep(code) { background: var(--surface-2); padding: 1px 4px; border-radius: 3px; font-size: 13px; }
-.md-body :deep(pre) { background: var(--surface-2); padding: 8px; border-radius: var(--radius-sm); overflow: auto; }
-.md-body :deep(table) { border-collapse: collapse; }
-.md-body :deep(td), .md-body :deep(th) { border: 1px solid var(--border); padding: 4px 8px; }
+.md-body h1, .md-body h2 { font-family: var(--font-serif); margin: 12px 0 8px; }
+.md-body p { margin: 6px 0; }
+.md-body code { background: var(--surface-2); padding: 1px 4px; border-radius: 3px; font-size: 13px; }
+.md-body pre { background: var(--surface-2); padding: 8px; border-radius: var(--radius-sm); overflow: auto; }
+.md-body table { border-collapse: collapse; }
+.md-body td, .md-body th { border: 1px solid var(--border); padding: 4px 8px; }
 
 /* Element Plus 表格/抽屉细节跟随 */
 .el-table { background: var(--surface) !important; }
