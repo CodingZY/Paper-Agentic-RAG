@@ -57,6 +57,10 @@ class Settings:
     langfuse_public_key: str
     langfuse_secret_key: str
 
+    # --- 语雀 Lakebook 导入 ---
+    yuque_dir: Path
+    arxiv_search_interval: int
+
     # --- 目录 ---
     project_root: Path
     paper_md_dir: Path             # MinerU 解析出的 md 落盘目录
@@ -99,6 +103,8 @@ def get_settings() -> Settings:
         langfuse_base_url=os.getenv("LANGFUSE_BASE_URL", "http://localhost:3000"),
         langfuse_public_key=os.getenv("LANGFUSE_PUBLIC_KEY", ""),
         langfuse_secret_key=os.getenv("LANGFUSE_SECRET_KEY", ""),
+        yuque_dir=root / os.getenv("YUQUE_DIR", "yueque"),
+        arxiv_search_interval=_int(os.getenv("ARXIV_SEARCH_INTERVAL"), 3),
         project_root=root,
         paper_md_dir=root / "paper_md",
         paper_pdf_dir=root / "paper_pdf",
