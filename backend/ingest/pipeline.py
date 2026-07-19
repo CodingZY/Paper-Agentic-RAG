@@ -316,7 +316,11 @@ def ingest_yuque(title: str, md_text: str, slug: str,
                 logger.warning("ingest_yuque search_by_id(%s) 失败: %s", aid, e)
                 result = None
         else:
-            result = arxiv_dl.search_top1(title)
+            try:
+                result = arxiv_dl.search_top1(title)
+            except (AssertionError, Exception) as e:
+                logger.warning("ingest_yuque search_top1(%s) 失败: %s", title, e)
+                result = None
     finally:
         if sp:
             sp.finish()

@@ -7,15 +7,6 @@ from backend.api import yuque as yuque_api
 from backend.ingest import arxiv_dl
 
 
-def _fake_result(title="T", aid="1234.5678"):
-    r = MagicMock()
-    return r
-
-
-class PrecheckReq:
-    docs: list
-
-
 def test_scan_imported_mark(monkeypatch):
     """scan 返回的 docs 带 imported 标记（slug 在库且 _is_complete → True）。"""
     # mock lakebook 返回 1 篇
@@ -115,3 +106,14 @@ def test_recheck_not_found(monkeypatch):
     monkeypatch.setattr(arxiv_dl, "search_top1", lambda q: None)
     r = yuque_api.recheck(yuque_api.RecheckReq(query="bad", is_id=True))
     assert r["aid"] == "" and r["arxiv_title"] == ""
+
+
+def test_recheck_by_name_raises_returns_empty(monkeypatch):
+    """recheck is_id=False 且 search_top1 抛 AssertionError（限流/503）→ 返回空候选（不抛）。"""
+    def _top1_raise(q):
+        raise AssertionError("429")
+    monkeypatch.setattr(arxiv_dl, "search_top1", _top1_raise)
+    # search_by_id 在 is_id=False 分支不被使用
+    monkeypatch.setattr(arxiv_dl, "search_by_id", lambda aid: (_ for _ in ()).throw(AssertionError("should not be called")))
+    r = yuque_api.recheck(yuque_api.RecheckReq(query="x", is_id=False))
+    assert r == {"arxiv_title": "", "aid": "", "abstract": ""}

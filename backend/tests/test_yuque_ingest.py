@@ -119,3 +119,40 @@ def test_ingest_yuque_with_aid_uses_search_by_id(monkeypatch):
             try: qdrant.delete_abstract_point(r["paper_id"])
             except Exception: pass
             mysql.delete_paper(r["paper_id"])
+
+
+def test_ingest_yuque_search_top1_raises_skips(monkeypatch):
+    """search_top1 抛 AssertionError（限流/503）→ skipped=True，不崩，不入库。"""
+    def _top1_raise(q, max_results=1):
+        raise AssertionError("429")
+    monkeypatch.setattr(arxiv_dl, "search_top1", _top1_raise)
+    r = pipeline.ingest_yuque(TITLE, MD_TEXT, SLUG)
+    assert r["skipped"] is True
+    assert mysql.get_paper_by_filename(SLUG) is None
+
+
+def test_ingest_yuque_idempotent_skip(monkeypatch):
+    """slug 已完整入库（_is_complete=True）→ skipped=True，reason=已完整入库，且不调 arxiv 搜。"""
+    IDEM_SLUG = SLUG + "_idem"
+    rec = mysql.insert_paper(filename=IDEM_SLUG, title=TITLE, abstract="abs",
+                             authors=["A"], date="2024-01", pdf_url="https://arxiv.org/x")
+    pid = rec["id"]
+    # 让 _is_complete 对该 pid 返回 True（无真实 chunk/report/node）
+    monkeypatch.setattr(pipeline, "_is_complete", lambda p: True)
+    # 证明 arxiv 搜未被调到：都改成抛错
+    monkeypatch.setattr(arxiv_dl, "search_top1", lambda q, max_results=1: (_ for _ in ()).throw(AssertionError("should not be called")))
+    monkeypatch.setattr(arxiv_dl, "search_by_id", lambda aid: (_ for _ in ()).throw(AssertionError("should not be called")))
+    try:
+        r = pipeline.ingest_yuque(TITLE, MD_TEXT, IDEM_SLUG)
+        assert r["skipped"] is True
+        assert r["reason"] == "已完整入库"
+        assert r["paper_id"] == pid
+    finally:
+        from backend.db import qdrant
+        try: qdrant.delete_chunk_points([c["qdrant_point_id"] for c in mysql.get_chunks(pid) if c.get("qdrant_point_id")])
+        except Exception: pass
+        try: qdrant.delete_abstract_point(pid)
+        except Exception: pass
+        if mysql.get_paper_by_filename(IDEM_SLUG):
+            mysql.delete_paper(pid)
+

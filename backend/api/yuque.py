@@ -7,7 +7,6 @@
 - POST /api/yuque/import   确认的文档（带 aid）→ 后台逐篇 ingest_yuque
 """
 import time
-from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException
@@ -134,6 +133,10 @@ def _run_import(task_id: str, docs: List[Dict[str, Any]]):
         file, slug = d.get("file"), d.get("slug")
         aid = d.get("aid")
         title = title_map.get((file, slug), "")
+
+        if not aid and not title:
+            results.append({"slug": slug, "title": title, "skipped": True, "reason": "无 aid 且无标题，跳过"})
+            continue
 
         def on_stage(stage: str, msg: str = "", _t=title):
             _tasks.update_task(task_id, stage=stage, msg=f"{_t[:30]}: {msg}")
