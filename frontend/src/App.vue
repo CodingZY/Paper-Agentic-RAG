@@ -12,6 +12,7 @@ const route = useRoute()
       <el-divider direction="vertical" />
       <router-link to="/papers" class="nav" :class="{active: route.path.startsWith('/papers')}">📚 论文库</router-link>
       <router-link to="/arxiv" class="nav" :class="{active: route.path.startsWith('/arxiv')}">🔍 arxiv</router-link>
+      <router-link to="/yuque" class="nav" :class="{active: route.path.startsWith('/yuque')}">📥 语雀导入</router-link>
       <router-link to="/chat" class="nav" :class="{active: route.path.startsWith('/chat')}">💬 问答</router-link>
       <router-link to="/graph" class="nav" :class="{active: route.path.startsWith('/graph')}">🕸️ 图谱</router-link>
       <router-link to="/outputs" class="nav" :class="{active: route.path.startsWith('/outputs')}">📄 文档</router-link>

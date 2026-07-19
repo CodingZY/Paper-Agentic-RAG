@@ -3,7 +3,7 @@ import { reactive } from 'vue'
 import { pollTask, type TaskStatus } from '../api/papers'
 
 export interface TaskItem extends TaskStatus {
-  kind: 'upload' | 'arxiv_download'
+  kind: 'upload' | 'arxiv_download' | 'yuque_import'
   label: string
   _stale?: boolean
 }
@@ -16,7 +16,7 @@ export function useTasks() {
 }
 
 /** 注册任务并启动模块级轮询（幂等：重复 track 同一 task_id 忽略）。 */
-export function trackTask(task_id: string, kind: 'upload' | 'arxiv_download', label = '') {
+export function trackTask(task_id: string, kind: 'upload' | 'arxiv_download' | 'yuque_import', label = '') {
   if (!task_id || state.items.find(t => t.task_id === task_id)) return
   state.items.unshift({
     task_id, kind, label,
