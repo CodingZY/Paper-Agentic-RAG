@@ -22,6 +22,7 @@ from .api import papers as papers_api
 from .api import arxiv as arxiv_api
 from .api import outputs as outputs_api
 from .api import yuque as yuque_api
+from .api import notes as notes_api
 from .api import _tasks
 from .db import qdrant
 from .agent.tracing import flush_all
@@ -75,6 +76,7 @@ app.include_router(papers_api.router)
 app.include_router(arxiv_api.router)
 app.include_router(outputs_api.router)
 app.include_router(yuque_api.router)
+app.include_router(notes_api.router)
 
 # paper_md 静态资源（图片：paper_md/<stem>/images/*.jpg）
 _md_dir = settings.paper_md_dir

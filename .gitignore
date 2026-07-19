@@ -33,6 +33,8 @@ paper_pdf/
 # 问答 / 导出等运行时输出
 output/
 outputs/
+# 方法札记（front-matter md，运行时数据不入库）
+notes/
 # 语雀导出（.lakebook 个人笔记数据，不入 git）
 yueque/
 

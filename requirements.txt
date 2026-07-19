@@ -9,3 +9,4 @@ qdrant-client>=1.9
 langfuse>=4.0           # v4 OTel-based tracer（agent+ingest 可观测）
 langgraph>=0.1
 arxiv>=2.1
+pyyaml

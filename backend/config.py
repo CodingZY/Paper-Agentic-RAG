@@ -66,6 +66,7 @@ class Settings:
     paper_md_dir: Path             # MinerU 解析出的 md 落盘目录
     paper_pdf_dir: Path            # 下载的 arxiv PDF / 本地上传 PDF
     output_dir: Path               # 生成的综述/创新/实验设计 md
+    notes_dir: Path                # 方法札记 md（front-matter + body）
 
     # --- chunk 参数（复用 src/chunk 面包屑+父子分块）---
     parent_size: int = 4096
@@ -109,6 +110,7 @@ def get_settings() -> Settings:
         paper_md_dir=root / "paper_md",
         paper_pdf_dir=root / "paper_pdf",
         output_dir=root / "output",
+        notes_dir=root / "notes",
     )
 
 
