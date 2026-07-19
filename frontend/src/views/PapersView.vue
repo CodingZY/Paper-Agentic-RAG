@@ -6,6 +6,7 @@ import {
   fetchPapers, fetchPaperDetail, deletePaper, uploadPapers,
   type Paper, type PaperDetail,
 } from '../api/papers'
+import { fetchNotes, type Note } from '../api/notes'
 import { trackTask, useTasks } from '../stores/tasks'
 import TaskProgress from '../components/TaskProgress.vue'
 
@@ -14,6 +15,7 @@ const loading = ref(false)
 const kw = ref('')
 const detail = ref<PaperDetail | null>(null)
 const detailOpen = ref(false)
+const relatedNotes = ref<Note[]>([])
 const tasks = useTasks()
 
 // 任一上传/arxiv 任务完成 → 刷新论文列表（含跨页回来时）
@@ -77,6 +79,9 @@ async function openDetail(p: Paper) {
   } catch (e: any) {
     ElMessage.error('详情加载失败：' + (e?.message || e))
   }
+  try {
+    relatedNotes.value = (await fetchNotes()).notes.filter(n => n.trigger_paper_id === p.id)
+  } catch { relatedNotes.value = [] }
 }
 
 const fmtDate = (d: string | null) => d || '—'
@@ -148,6 +153,12 @@ const fmtDate = (d: string | null) => d || '—'
           </el-descriptions-item>
         </el-descriptions>
         <p v-else style="color:#909399;font-size:13px">无报告</p>
+        <h4 style="margin-top:12px">相关札记</h4>
+        <div v-if="relatedNotes.length">
+          <router-link v-for="n in relatedNotes" :key="n.name" :to="`/notes?open=${encodeURIComponent(n.name)}`"
+            class="pa-chip" style="margin:2px">{{ n.title }}</router-link>
+        </div>
+        <p v-else style="color:#909399;font-size:13px">无关联札记</p>
       </template>
     </el-drawer>
   </div>
