@@ -13,6 +13,14 @@ const visible = computed(() =>
 const UPLOAD_STAGES = ['queued', 'parsing', 'analyzing', 'extracting', 'chunking', 'embedding', 'done']
 const ARXIV_STAGES = ['queued', 'downloading', 'ingesting', 'done']
 const YUQUE_STAGES = ['queued', 'arxiv_search', 'chunking', 'embedding', 'reporting', 'extracting', 'graphing', 'done']
+// 阶段英文 → 中文短名（抽屉窄，短名一眼看全，不换行不截断）
+const STAGE_LABEL: Record<string, string> = {
+  queued: '排队', parsing: '解析', analyzing: '分析', extracting: '抽实体',
+  chunking: '分块', embedding: '向量化', done: '完成',
+  downloading: '下载', ingesting: '入库',
+  arxiv_search: 'arxiv搜', reporting: '报告', graphing: '图谱',
+}
+function stageLabel(s: string) { return STAGE_LABEL[s] || s }
 function stages(kind: string) {
   if (kind === 'arxiv_download') return ARXIV_STAGES
   if (kind === 'yuque_import') return YUQUE_STAGES
@@ -50,13 +58,14 @@ function yuqueResults(t: any) {
           {{ t.kind === 'upload' ? '📤 上传' : (t.kind === 'arxiv_download' ? '🔍 arxiv 下载' : '📥 语雀导入') }}
         </el-tag>
         <span v-if="t.label" style="font-size:12px;color:#909399;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ t.label }}</span>
-        <el-steps v-if="!compact" :active="stageIndex(t.kind, t.stage)" align-center
-          finish-status="success" style="min-width:420px" :simple="true">
-          <el-step v-for="s in stages(t.kind).slice(1)" :key="s" :title="s" />
-        </el-steps>
         <span style="font-size:13px;color:#606266;flex:1">{{ t.msg || t.stage }}</span>
         <el-button text size="small" @click="clearTask(t.task_id)">清除</el-button>
       </div>
+      <!-- 阶段步骤条：独立成行，中文短名，自适应抽屉宽度不截断 -->
+      <el-steps v-if="!compact" :active="stageIndex(t.kind, t.stage)" align-center
+        finish-status="success" :simple="true" style="margin-top:8px;width:100%">
+        <el-step v-for="s in stages(t.kind).slice(1)" :key="s" :title="stageLabel(s)" />
+      </el-steps>
       <!-- arxiv 下载入库清单 -->
       <div v-if="t.kind === 'arxiv_download' && t.status === 'done' && ingested(t).length"
         style="margin-top:8px;border-top:1px dashed #dcdfe6;padding-top:6px">
