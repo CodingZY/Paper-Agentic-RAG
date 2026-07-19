@@ -110,6 +110,39 @@ def list_papers_stats() -> List[Dict[str, Any]]:
             return cur.fetchall()
 
 
+def list_complete_paper_ids() -> List[int]:
+    """一条 SQL 取「已完整入库」(有 chunks + 报告 + 图节点) 的 paper_id 列表。
+
+    供 scan 批量判 imported（避免 N+1：每篇单独 _is_complete 查 4 表）。
+    注：_is_complete 还查 qdrant abstract_point，那部分由调用方批量补判
+    （qdrant.get_abstract_vectors 批量），本函数只覆盖 MySQL 三项。
+    """
+    with _conn() as c:
+        with c.cursor() as cur:
+            cur.execute(
+                "SELECT p.id FROM arxiv_papers p "
+                "WHERE EXISTS(SELECT 1 FROM paper_chunks WHERE paper_id=p.id) "
+                "AND EXISTS(SELECT 1 FROM paper_analysis_reports WHERE paper_id=p.id) "
+                "AND EXISTS(SELECT 1 FROM graph_nodes WHERE paper_id=p.id)"
+            )
+            return [row[0] for row in cur.fetchall()]
+
+
+def get_filenames_by_ids(paper_ids: Iterable[int]) -> Dict[str, int]:
+    """按 paper_id 集合查 {filename: paper_id}（供 scan 把完整入库的 paper_id 映射成 filename 集合）。"""
+    ids = [int(i) for i in paper_ids if i is not None]
+    if not ids:
+        return {}
+    with _conn() as c:
+        with c.cursor() as cur:
+            cur.execute(
+                "SELECT id, filename FROM arxiv_papers WHERE id IN (%s)"
+                % ",".join(["%s"] * len(ids)),
+                tuple(ids),
+            )
+            return {row[1]: row[0] for row in cur.fetchall() if row[1]}
+
+
 # ============================================================
 # paper_chunks
 # ============================================================

@@ -8,27 +8,24 @@ from backend.ingest import arxiv_dl
 
 
 def test_scan_imported_mark(monkeypatch):
-    """scan 返回的 docs 带 imported 标记（slug 在库且 _is_complete → True）。"""
-    # mock lakebook 返回 1 篇
+    """scan 返回的 docs 带 imported 标记 + imported_paper_id（slug 在完整入库 filename 集合 → True）。"""
     monkeypatch.setattr(yuque_api.yuque_lakebook, "list_lakebooks",
                         lambda d: [{"file": "b.lakebook", "doc_count": 1,
                                     "docs": [{"title": "T1", "slug": "s1"}]}])
-    # mock mysql：s1 已入库 + _is_complete True；s2 不在
-    def _get_by_fn(fn):
-        return {"id": 100, "filename": fn} if fn == "s1" else None
-    monkeypatch.setattr(yuque_api.mysql, "get_paper_by_filename", _get_by_fn)
-    monkeypatch.setattr(yuque_api, "_is_complete", lambda pid: pid == 100)
+    # mock 批量完整入库 {filename: paper_id} 含 s1
+    monkeypatch.setattr(yuque_api, "_complete_filenames", lambda: {"s1": 100})
 
     r = yuque_api.scan()
     docs = r["books"][0]["docs"]
     assert docs[0]["imported"] is True
+    assert docs[0]["imported_paper_id"] == 100
 
 
 def test_scan_not_imported(monkeypatch):
     monkeypatch.setattr(yuque_api.yuque_lakebook, "list_lakebooks",
                         lambda d: [{"file": "b.lakebook", "doc_count": 1,
                                     "docs": [{"title": "T1", "slug": "s1"}]}])
-    monkeypatch.setattr(yuque_api.mysql, "get_paper_by_filename", lambda fn: None)
+    monkeypatch.setattr(yuque_api, "_complete_filenames", lambda: {})
     r = yuque_api.scan()
     assert r["books"][0]["docs"][0]["imported"] is False
 

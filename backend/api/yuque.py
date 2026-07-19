@@ -13,20 +13,28 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from ..config import settings
-from ..db import mysql
+from ..db import mysql, qdrant
 from ..ingest import arxiv_dl, yuque_lakebook, pipeline
 from . import _tasks
 
 router = APIRouter(prefix="/api/yuque", tags=["yuque"])
 
-# 复用 pipeline._is_complete 判已完整入库
-from ..ingest.pipeline import _is_complete  # noqa: E402
 
+def _complete_filenames() -> Dict[str, int]:
+    """批量取「已完整入库」的 {filename: paper_id}（MySQL 三项 + Qdrant abstract_point 批量）。
 
-def _imported(slug: str) -> bool:
-    """slug 是否已完整入库（filename=slug 在 arxiv_papers 且 _is_complete）。"""
-    p = mysql.get_paper_by_filename(slug)
-    return bool(p) and _is_complete(p["id"])
+    替代逐篇 _is_complete（N+1，104 篇 9s）。一条 SQL 取 chunks+report+node 齐的 paper_id，
+    再批量查 qdrant abstract 向量补判，最后映射成 {filename: paper_id}。
+    """
+    pids = mysql.list_complete_paper_ids()
+    if not pids:
+        return {}
+    try:
+        have_abs = set(k for k, v in qdrant.get_abstract_vectors(pids).items() if v)
+    except Exception:
+        have_abs = set(pids)  # qdrant 失败时降级：只按 MySQL 三项判
+    complete_pids = [pid for pid in pids if pid in have_abs]
+    return mysql.get_filenames_by_ids(complete_pids)
 
 
 # ---- 请求模型 ----
@@ -46,11 +54,15 @@ class ImportReq(BaseModel):
 # ---- scan：含 imported 标记 ----
 @router.post("/scan")
 def scan() -> Dict[str, Any]:
-    """列 yueque/ 下 .lakebook，docs 带 imported 标记。"""
+    """列 yueque/ 下 .lakebook，docs 带 imported 标记 + imported_paper_id（批量判定，避免 N+1）。"""
     books = yuque_lakebook.list_lakebooks(settings.yuque_dir)
+    fn_to_pid = _complete_filenames()  # {filename: paper_id}
+    complete = set(fn_to_pid.keys())
     for b in books:
         for d in b["docs"]:
-            d["imported"] = _imported(d["slug"])
+            d["imported"] = d["slug"] in complete
+            if d["imported"]:
+                d["imported_paper_id"] = fn_to_pid.get(d["slug"])
     return {"books": books, "count": len(books)}
 
 

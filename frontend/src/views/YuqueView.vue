@@ -10,6 +10,8 @@
             <el-checkbox :label="`${b.file}|${d.slug}`" :disabled="d.imported">
               {{ d.title }}
               <el-tag v-if="d.imported" size="small" type="info" style="margin-left:8px">已导入</el-tag>
+              <el-button v-if="d.imported" link type="warning" size="small" style="margin-left:8px"
+                         :loading="d._reimporting" @click.prevent="reimport(b.file, d)">重新导入</el-button>
             </el-checkbox>
           </div>
         </el-checkbox-group>
@@ -67,10 +69,10 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { ElMessage } from 'element-plus'
-import { scanYuque, precheckYuque, recheckYuque, importYuque, type YuqueBook, type PrecheckItem } from '../api/yuque'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { scanYuque, precheckYuque, recheckYuque, importYuque, type YuqueBook, type YuqueDoc, type PrecheckItem } from '../api/yuque'
 import { trackTask, useTasks } from '../stores/tasks'
-import { pollTask, type TaskStatus } from '../api/papers'
+import { pollTask, deletePaper, type TaskStatus } from '../api/papers'
 
 const books = ref<YuqueBook[]>([])
 const activeBook = ref<string[]>([])
@@ -103,6 +105,23 @@ async function loadScan() {
   finally { scanLoading.value = false }
 }
 onMounted(loadScan)
+
+async function reimport(file: string, d: any) {
+  const pid = d.imported_paper_id
+  if (!pid) { ElMessage.warning('缺少 paper_id，无法删除'); return }
+  try {
+    await ElMessageBox.confirm(
+      `确认删除已导入的「${d.title}」并重新导入？将先从论文库删除该论文（含 chunks/报告/图谱连边/向量），再可重新预检导入。`,
+      '重新导入', { type: 'warning', confirmButtonText: '删除并重新导入', cancelButtonText: '取消' })
+  } catch { return }
+  d._reimporting = true
+  try {
+    await deletePaper(pid)
+    ElMessage.success('已删除，可重新导入该篇')
+    await loadScan()   // 刷新后该 slug 不再 imported → 可勾选
+  } catch (e: any) { ElMessage.error('删除失败：' + (e.message || e)) }
+  finally { d._reimporting = false }
+}
 
 async function doPrecheck() {
   prechecking.value = true

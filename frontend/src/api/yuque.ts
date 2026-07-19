@@ -1,7 +1,7 @@
 // 语雀 Lakebook 导入 API（v2：预检匹配 + 人工确认）
 import { postJson } from './client'
 
-export interface YuqueDoc { title: string; slug: string; imported?: boolean }
+export interface YuqueDoc { title: string; slug: string; imported?: boolean; imported_paper_id?: number; _reimporting?: boolean }
 export interface YuqueBook { file: string; doc_count: number; docs: YuqueDoc[]; error?: string }
 
 export interface PrecheckItem {
