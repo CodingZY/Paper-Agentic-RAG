@@ -227,3 +227,33 @@ def search_and_download(query: str, max_results: int = 10, cutoff_years: int = 3
             download_pdf_robust(meta["pdf_url"], pdf_path)
         results.append(paper)
     return results
+
+
+# ============================================================
+# 标题相似度（v2：预检匹配校验，防 arxiv 相关性检索错配）
+# ============================================================
+
+
+def normalize_title(t: str) -> str:
+    """标题归一化：去所有非字母数字字符 + 小写。如 'OV-DETR：Open-Vocab' → 'ovdetropenvocab'。"""
+    if not t:
+        return ""
+    return re.sub(r"[^A-Za-z0-9]", "", t).lower()
+
+
+def title_match(a: str, b: str, threshold: float = 0.6) -> bool:
+    """归一化 token 重叠率 ≥ threshold 算匹配。
+
+    token = 归一化后按大小写边界/常见词长切的粗粒度 token（这里用归一化字符串的
+    字符级 ngram 过粗，改用：归一化后按英文原词切分再归一化比较）。
+    实现：取原标题的英文单词（[A-Za-z]+），小写，集合化；重叠率 = |A∩B|/|A∪B|（Jaccard）。
+    """
+    if not a or not b:
+        return False
+    ta = set(w.lower() for w in re.findall(r"[A-Za-z]+", a) if len(w) >= 2)
+    tb = set(w.lower() for w in re.findall(r"[A-Za-z]+", b) if len(w) >= 2)
+    if not ta or not tb:
+        return False
+    inter = ta & tb
+    union = ta | tb
+    return (len(inter) / len(union)) >= threshold
