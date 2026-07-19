@@ -33,6 +33,8 @@ paper_pdf/
 # 问答 / 导出等运行时输出
 output/
 outputs/
+# 语雀导出（.lakebook 个人笔记数据，不入 git）
+yueque/
 
 # ===== 前端 =====
 frontend/node_modules/
