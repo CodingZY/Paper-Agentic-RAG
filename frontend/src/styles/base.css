@@ -1,0 +1,62 @@
+html, body, #app { margin: 0; height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.7;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+h1, h2, h3, h4 { color: var(--ink); font-weight: 700; }
+
+/* 公共：卡片 */
+.pa-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
+}
+/* 公共：区块抬头 */
+.pa-kicker {
+  font-size: 10px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--accent);
+  font-weight: 700;
+}
+/* 公共：chip */
+.pa-chip {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--accent-ink);
+  border: 1px solid var(--border);
+}
+.pa-chip.muted {
+  background: transparent;
+  border-style: dashed;
+  color: var(--muted);
+}
+/* 宣言 */
+.pa-creed { font-family: var(--font-serif); }
+/* 区块标题衬线 */
+.pa-title-serif { font-family: var(--font-serif); }
+
+/* markdown 正文（问答/札记预览复用） */
+.md-body { color: var(--ink); line-height: 1.7; }
+.md-body :deep(h1), .md-body :deep(h2) { font-family: var(--font-serif); margin: 12px 0 8px; }
+.md-body :deep(p) { margin: 6px 0; }
+.md-body :deep(code) { background: var(--surface-2); padding: 1px 4px; border-radius: 3px; font-size: 13px; }
+.md-body :deep(pre) { background: var(--surface-2); padding: 8px; border-radius: var(--radius-sm); overflow: auto; }
+.md-body :deep(table) { border-collapse: collapse; }
+.md-body :deep(td), .md-body :deep(th) { border: 1px solid var(--border); padding: 4px 8px; }
+
+/* Element Plus 表格/抽屉细节跟随 */
+.el-table { background: var(--surface) !important; }
+.el-table tr, .el-table th.el-table__cell { background: var(--surface) !important; }
+.el-table--border, .el-table--border .el-table__cell { border-color: var(--border) !important; }
+.el-drawer { background: var(--surface) !important; }
+.el-drawer__header { color: var(--ink) !important; }

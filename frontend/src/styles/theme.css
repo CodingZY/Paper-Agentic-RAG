@@ -1,0 +1,83 @@
+/* 双主题 token —— 苔藓花园(白天) / 暮色书架(夜里) */
+:root[data-theme="day"] {
+  --bg: #F5F4EC;
+  --surface: #FBFCF6;
+  --surface-2: #ECEFE4;
+  --ink: #2F3A30;
+  --ink-2: #5A5F50;
+  --muted: #7A8678;
+  --accent: #5E7B4F;
+  --accent-ink: #3F5238;
+  --border: #DCE3D2;
+  --border-dash: #CDD6BF;
+  --danger: #B8602F;
+  --shadow: 0 6px 22px rgba(0, 0, 0, 0.10);
+  /* Element Plus 映射 */
+  --el-color-primary: #5E7B4F;
+  --el-color-primary-light-3: #7E9B6F;
+  --el-color-primary-light-5: #9EB58F;
+  --el-color-primary-light-7: #BECFAF;
+  --el-color-primary-light-8: #CEDFBE;
+  --el-color-primary-light-9: #EEF2E4;
+  --el-color-primary-dark-2: #4A633F;
+  --el-bg-color: #FBFCF6;
+  --el-bg-color-page: #F5F4EC;
+  --el-bg-color-overlay: #FBFCF6;
+  --el-text-color-primary: #2F3A30;
+  --el-text-color-regular: #5A5F50;
+  --el-text-color-secondary: #7A8678;
+  --el-text-color-placeholder: #A8AE9E;
+  --el-border-color: #DCE3D2;
+  --el-border-color-light: #E4E9DA;
+  --el-border-color-lighter: #ECEFDF;
+  --el-border-color-extra-light: #F0F3E5;
+  --el-fill-color: #ECEFE4;
+  --el-fill-color-light: #F0F3E5;
+  --el-fill-color-blank: #FBFCF6;
+  --el-mask-color: rgba(47, 58, 48, 0.5);
+}
+
+:root[data-theme="night"] {
+  --bg: #221E1A;
+  --surface: #2C2722;
+  --surface-2: #2C2722;
+  --ink: #EFE6D6;
+  --ink-2: #C9BDA6;
+  --muted: #A89C86;
+  --accent: #D9A65A;
+  --accent-ink: #221E1A;
+  --border: #3A332B;
+  --border-dash: #4A4137;
+  --danger: #E0925A;
+  --shadow: 0 6px 22px rgba(0, 0, 0, 0.45);
+  --el-color-primary: #D9A65A;
+  --el-color-primary-light-3: #E2B77C;
+  --el-color-primary-light-5: #E9C89D;
+  --el-color-primary-light-7: #F0D9BE;
+  --el-color-primary-light-8: #F4E2CF;
+  --el-color-primary-light-9: #2C2722;
+  --el-color-primary-dark-2: #B8884A;
+  --el-bg-color: #2C2722;
+  --el-bg-color-page: #221E1A;
+  --el-bg-color-overlay: #2C2722;
+  --el-text-color-primary: #EFE6D6;
+  --el-text-color-regular: #C9BDA6;
+  --el-text-color-secondary: #A89C86;
+  --el-text-color-placeholder: #7A6E5A;
+  --el-border-color: #3A332B;
+  --el-border-color-light: #3A332B;
+  --el-border-color-lighter: #332E27;
+  --el-border-color-extra-light: #2C2722;
+  --el-fill-color: #2C2722;
+  --el-fill-color-light: #332E27;
+  --el-fill-color-blank: #2C2722;
+  --el-mask-color: rgba(0, 0, 0, 0.6);
+}
+
+:root {
+  --radius-card: 10px;
+  --radius-sm: 6px;
+  --radius-pill: 99px;
+  --font-sans: 'Inter', '思源黑体', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Lora', '思源宋体', 'Noto Serif SC', Georgia, 'Times New Roman', serif;
+}
