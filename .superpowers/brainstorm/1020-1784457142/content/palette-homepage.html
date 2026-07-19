@@ -1,0 +1,122 @@
+<h2>三套调色板 × 首页草图</h2>
+<p class="subtitle">同一张首页结构（你的名字 + 学习宣言 + 特质标签 + 最近入库），换三种调性。点一个你最有感觉的，或在终端告诉我感受。结构先不细抠，主要看温度与气质。</p>
+
+<style>
+  .pal { border-radius: 14px; overflow: hidden; box-shadow: 0 6px 22px rgba(0,0,0,.12); border: 1px solid rgba(0,0,0,.06); }
+  .pal-head { padding: 22px 24px 18px; }
+  .pal-kicker { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; opacity: .55; margin-bottom: 8px; }
+  .pal-name { font-size: 22px; font-weight: 700; margin: 0 0 14px; }
+  .pal-manifesto { font-size: 14px; line-height: 1.7; margin: 0 0 14px; opacity: .85; font-style: italic; }
+  .pal-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+  .pal-chip { font-size: 11px; padding: 3px 9px; border-radius: 999px; }
+  .pal-recent { font-size: 12px; line-height: 1.6; opacity: .7; border-top: 1px dashed; padding-top: 10px; }
+  .pal-foot { padding: 9px 14px; font-size: 11px; display: flex; justify-content: space-between; }
+
+  /* A — 暖书房 */
+  .a .pal-head { background: #FBF6EC; color: #3A2E22; }
+  .a .pal-kicker { color: #B8602F; opacity:1; }
+  .a .pal-chip { background: #F2EAD8; color: #7A4A24; border: 1px solid #E4D8BE; }
+  .a .pal-recent { border-color: #E4D8BE; }
+  .a .pal-foot { background: #F2EAD8; color: #8A7B68; }
+
+  /* B — 苔藓花园 */
+  .b .pal-head { background: #F5F4EC; color: #2F3A30; }
+  .b .pal-kicker { color: #5E7B4F; opacity:1; }
+  .b .pal-chip { background: #ECEFE4; color: #3F5238; border: 1px solid #DCE3D2; }
+  .b .pal-recent { border-color: #DCE3D2; }
+  .b .pal-foot { background: #ECEFE4; color: #7A8678; }
+
+  /* C — 暮色书架 */
+  .c .pal-head { background: #221E1A; color: #EFE6D6; }
+  .c .pal-kicker { color: #D9A65A; opacity:1; }
+  .c .pal-chip { background: #2C2722; color: #D9A65A; border: 1px solid #3A332B; }
+  .c .pal-recent { border-color: #3A332B; }
+  .c .pal-foot { background: #2C2722; color: #A89C86; }
+
+  .pal-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 18px; }
+  @media (max-width: 980px){ .pal-grid { grid-template-columns: 1fr; } }
+  .pick { text-align: center; font-size: 13px; margin-top: 8px; font-weight: 600; }
+  .swatches { display:flex; gap:4px; margin-top: 10px; }
+  .sw { width:18px; height:18px; border-radius:4px; border:1px solid rgba(0,0,0,.1); }
+</style>
+
+<div class="pal-grid">
+
+  <!-- A -->
+  <div class="option" data-choice="a" onclick="toggleSelect(this)" style="padding:0;background:transparent;">
+    <div class="pal a">
+      <div class="pal-head">
+        <div class="pal-kicker">A · 暖书房</div>
+        <div class="pal-name">📖 我的科研小世界</div>
+        <div class="pal-manifesto">「读慢一点，读深一点。把每一篇论文，当成一个值得深交的人。」</div>
+        <div class="pal-chips">
+          <span class="pal-chip">开放词汇检测</span>
+          <span class="pal-chip">自监督表征</span>
+          <span class="pal-chip">慢学者</span>
+        </div>
+        <div class="pal-recent">最近入库 · DetCLIPv3 · DINOv3 · MDS-DETR</div>
+      </div>
+      <div class="pal-foot"><span>📚 论文库 · 51 篇</span><span>更新于 07-19</span></div>
+    </div>
+    <div class="swatches">
+      <div class="sw" style="background:#FBF6EC"></div>
+      <div class="sw" style="background:#B8602F"></div>
+      <div class="sw" style="background:#3A2E22"></div>
+      <div class="sw" style="background:#F2EAD8"></div>
+    </div>
+    <div class="pick">A · 暖书房（暖米 / 砖红 / 墨棕）</div>
+  </div>
+
+  <!-- B -->
+  <div class="option" data-choice="b" onclick="toggleSelect(this)" style="padding:0;background:transparent;">
+    <div class="pal b">
+      <div class="pal-head">
+        <div class="pal-kicker">B · 苔藓花园</div>
+        <div class="pal-name">🌱 我的科研小世界</div>
+        <div class="pal-manifesto">「研究像照料一座花园，慢慢长出属于自己的枝叶。」</div>
+        <div class="pal-chips">
+          <span class="pal-chip">开放词汇检测</span>
+          <span class="pal-chip">自监督表征</span>
+          <span class="pal-chip">园丁型</span>
+        </div>
+        <div class="pal-recent">最近入库 · DetCLIPv3 · DINOv3 · MDS-DETR</div>
+      </div>
+      <div class="pal-foot"><span>📚 论文库 · 51 篇</span><span>更新于 07-19</span></div>
+    </div>
+    <div class="swatches">
+      <div class="sw" style="background:#F5F4EC"></div>
+      <div class="sw" style="background:#5E7B4F"></div>
+      <div class="sw" style="background:#2F3A30"></div>
+      <div class="sw" style="background:#ECEFE4"></div>
+    </div>
+    <div class="pick">B · 苔藓花园（暖白 / 苔藓绿 / 墨绿）</div>
+  </div>
+
+  <!-- C -->
+  <div class="option" data-choice="c" onclick="toggleSelect(this)" style="padding:0;background:transparent;">
+    <div class="pal c">
+      <div class="pal-head">
+        <div class="pal-kicker">C · 暮色书架</div>
+        <div class="pal-name">🕯 我的科研小世界</div>
+        <div class="pal-manifesto">「夜里点一盏灯，和这些论文安静地待在一起。」</div>
+        <div class="pal-chips">
+          <span class="pal-chip">开放词汇检测</span>
+          <span class="pal-chip">自监督表征</span>
+          <span class="pal-chip">夜读型</span>
+        </div>
+        <div class="pal-recent">最近入库 · DetCLIPv3 · DINOv3 · MDS-DETR</div>
+      </div>
+      <div class="pal-foot"><span>📚 论文库 · 51 篇</span><span>更新于 07-19</span></div>
+    </div>
+    <div class="swatches">
+      <div class="sw" style="background:#221E1A"></div>
+      <div class="sw" style="background:#D9A65A"></div>
+      <div class="sw" style="background:#EFE6D6"></div>
+      <div class="sw" style="background:#2C2722"></div>
+    </div>
+    <div class="pick">C · 暮色书架（暖墨黑 / 琥珀金 / 奶白）</div>
+  </div>
+
+</div>
+
+<p class="subtitle" style="margin-top:20px">说明：A=暖光纸感，B=自然植物感，C=深夜暖黑。也可以「A 白天 / C 夜间」做成可切换的明暗双主题——在终端告诉我你倾向哪种。</p>

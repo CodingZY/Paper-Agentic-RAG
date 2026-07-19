@@ -1,0 +1,112 @@
+<h2>首页合并版 · A 的英雄 + B 的仪表盘</h2>
+<p class="subtitle">B 苔藓花园（白天）调色，按你说的 A+B 合并。看整体比例与气质对不对，再决定要不要拆出明暗对照。点"就这么定"或说哪里要调。</p>
+
+<style>
+  * { box-sizing: border-box; }
+  .page { background:#F5F4EC; border-radius:14px; overflow:hidden; border:1px solid #DCE3D2; box-shadow:0 8px 30px rgba(0,0,0,.10); }
+  /* top bar */
+  .topbar { display:flex; align-items:center; gap:14px; padding:10px 20px; background:#ECEFE4; border-bottom:1px solid #DCE3D2; }
+  .brand { font-weight:800; color:#2F3A30; font-size:14px; }
+  .navlink { font-size:11px; color:#7A8678; }
+  .navlink.cur { color:#5E7B4F; font-weight:700; }
+  .toggle { margin-left:auto; font-size:13px; }
+  /* hero */
+  .hero { text-align:center; padding:34px 20px 26px; position:relative; }
+  .hero::before { content:""; position:absolute; inset:0; background:radial-gradient(ellipse at 50% 0%, rgba(94,123,79,.10), transparent 60%); pointer-events:none; }
+  .kicker { font-size:10px; letter-spacing:4px; color:#5E7B4F; text-transform:uppercase; }
+  .hero-name { font-size:26px; font-weight:800; color:#2F3A30; margin:8px 0 10px; letter-spacing:1px; }
+  .manifesto { font-size:14px; font-style:italic; color:#3F5238; line-height:1.7; max-width:420px; margin:0 auto 14px; }
+  .chips { display:flex; gap:6px; justify-content:center; flex-wrap:wrap; }
+  .chip { font-size:11px; padding:3px 10px; border-radius:99px; background:#E2E8D6; color:#3F5238; border:1px solid #CDD6BF; }
+  /* world entrances */
+  .world-label { font-size:10px; letter-spacing:3px; color:#7A8678; text-transform:uppercase; text-align:center; margin:6px 0 12px; }
+  .world { display:grid; grid-template-columns:repeat(6,1fr); gap:10px; padding:0 20px 24px; }
+  .ent { background:#FBFCF6; border:1px solid #DCE3D2; border-radius:10px; padding:14px 6px; text-align:center; transition:.2s; }
+  .ent .ico { font-size:22px; }
+  .ent .nm { font-size:11px; color:#2F3A30; margin-top:4px; font-weight:600; }
+  .ent .sub { font-size:8px; color:#7A8678; margin-top:2px; }
+  /* dashboard */
+  .dash { background:#ECEFE4; border-top:1px solid #DCE3D2; padding:18px 20px 22px; }
+  .dash-label { font-size:10px; letter-spacing:3px; color:#5E7B4F; text-transform:uppercase; font-weight:700; margin-bottom:10px; }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px; }
+  .stat { background:#FBFCF6; border:1px solid #DCE3D2; border-radius:10px; padding:12px; text-align:center; }
+  .stat .n { font-size:22px; font-weight:800; color:#5E7B4F; }
+  .stat .l { font-size:9px; color:#7A8678; letter-spacing:1px; }
+  .cols { display:grid; grid-template-columns:1.4fr 1fr; gap:14px; }
+  .panel { background:#FBFCF6; border:1px solid #DCE3D2; border-radius:10px; padding:12px; }
+  .panel h4 { margin:0 0 6px; font-size:11px; color:#2F3A30; }
+  .row { display:flex; justify-content:space-between; font-size:10px; padding:4px 0; border-bottom:1px dotted #CDD6BF; color:#2F3A30; }
+  .row span:last-child { color:#7A8678; }
+  .qa { font-size:10px; color:#2F3A30; line-height:1.5; padding:4px 0; border-bottom:1px dotted #CDD6BF; }
+  .qa .q { color:#5E7B4F; }
+</style>
+
+<div class="page">
+  <!-- topbar -->
+  <div class="topbar">
+    <span class="brand">🌱 我的科研小世界</span>
+    <span class="navlink cur">首页</span>
+    <span class="navlink">论文库</span>
+    <span class="navlink">arxiv</span>
+    <span class="navlink">语雀</span>
+    <span class="navlink">问答</span>
+    <span class="navlink">图谱</span>
+    <span class="navlink">文档</span>
+    <span class="toggle">☀️</span>
+  </div>
+
+  <!-- hero (from A) -->
+  <div class="hero">
+    <div class="kicker">学 习 宣 言</div>
+    <div class="hero-name">🌱 我的科研小世界</div>
+    <div class="manifesto">「研究像照料一座花园，慢慢长出属于自己的枝叶。<br>读慢一点，读深一点。」</div>
+    <div class="chips">
+      <span class="chip">开放词汇目标检测</span>
+      <span class="chip">自监督视觉表征</span>
+      <span class="chip">园丁型 · 慢学者</span>
+    </div>
+  </div>
+
+  <!-- world entrances (from A) -->
+  <div class="world-label">— 我的小世界入口 —</div>
+  <div class="world">
+    <div class="ent"><div class="ico">📚</div><div class="nm">论文库</div><div class="sub">51 篇</div></div>
+    <div class="ent"><div class="ico">🔍</div><div class="nm">arxiv</div><div class="sub">补检</div></div>
+    <div class="ent"><div class="ico">📥</div><div class="nm">语雀</div><div class="sub">导入</div></div>
+    <div class="ent"><div class="ico">💬</div><div class="nm">问答</div><div class="sub">128 条</div></div>
+    <div class="ent"><div class="ico">🕸</div><div class="nm">图谱</div><div class="sub">2.3k 节点</div></div>
+    <div class="ent"><div class="ico">📄</div><div class="nm">文档</div><div class="sub">已存档</div></div>
+  </div>
+
+  <!-- dashboard (from B) -->
+  <div class="dash">
+    <div class="dash-label">最近动态</div>
+    <div class="stats">
+      <div class="stat"><div class="n">51</div><div class="l">论文在库</div></div>
+      <div class="stat"><div class="n">128</div><div class="l">问答累计</div></div>
+      <div class="stat"><div class="n">2.3k</div><div class="l">图谱节点</div></div>
+    </div>
+    <div class="cols">
+      <div class="panel">
+        <h4>最近入库</h4>
+        <div class="row"><span>DetCLIPv3 · 开放词汇检测</span><span>07-19</span></div>
+        <div class="row"><span>DINOv3 · 自监督表征</span><span>07-18</span></div>
+        <div class="row"><span>MDS-DETR · 实时检测</span><span>07-17</span></div>
+      </div>
+      <div class="panel">
+        <h4>最近问答</h4>
+        <div class="qa"><span class="q">Q：</span>DINO→DINOv3 如何继承演进？</div>
+        <div class="qa"><span class="q">Q：</span>DINOv2 消融实验设计逻辑？</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<p class="subtitle" style="margin-top:16px">这就是 A+B 合并后的整页骨架。觉得"就是这么个东西"就点下面，或告诉我哪块比例/内容要改（比如英雄区要更大、数字要去掉、入口要带封面缩略图等）。</p>
+
+<div class="options" style="margin-top:8px">
+  <div class="option" data-choice="lock" onclick="toggleSelect(this)">
+    <div class="letter">✓</div>
+    <div class="content"><h3>就这么定</h3><p>骨架 OK，继续往下设计细节（字体/装饰/明暗对照/各内页风格统一）</p></div>
+  </div>
+</div>

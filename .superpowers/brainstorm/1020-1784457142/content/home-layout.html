@@ -1,0 +1,103 @@
+<h2>首页构图 · 三种骨架</h2>
+<p class="subtitle">同一个身份（名字 + 学习宣言 + 特质），三种首页角色。点你觉得对的那个，或说"我要 A 的英雄区 + B 的仪表盘下半部分"这种混搭。配色已锁定 B 苔藓花园（白天）。</p>
+
+<style>
+  .wf { border-radius: 12px; overflow: hidden; border: 1px solid #DCE3D2; background: #F5F4EC; }
+  .wf-label { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #5E7B4F; font-weight: 700; padding: 8px 14px; border-bottom: 1px solid #DCE3D2; background:#ECEFE4; }
+  .wf-body { padding: 14px; color: #2F3A30; }
+  .blk { background: #ECEFE4; border: 1px dashed #B9C4A8; border-radius: 6px; color:#5E7B4F; font-size: 10px; display:flex; align-items:center; justify-content:center; }
+  .hero { text-align:center; padding: 18px 10px; }
+  .hero-name { font-size: 13px; font-weight: 800; color:#2F3A30; }
+  .hero-q { font-size: 9px; color:#5E7B4F; font-style:italic; margin-top:4px; }
+  .chip-row { display:flex; gap:3px; justify-content:center; margin-top:6px; flex-wrap:wrap;}
+  .chip { font-size:8px; padding:1px 6px; border-radius:99px; background:#E2E8D6; color:#3F5238;}
+  .ent-grid { display:grid; grid-template-columns: repeat(3,1fr); gap:5px; margin-top:10px; }
+  .ent { background:#ECEFE4; border:1px solid #DCE3D2; border-radius:6px; padding:8px 4px; text-align:center; font-size:9px; color:#2F3A30;}
+  .ent .e-icon { font-size:14px; }
+  .stat-row { display:flex; gap:5px; margin-bottom:8px; }
+  .stat { flex:1; background:#ECEFE4; border:1px solid #DCE3D2; border-radius:6px; padding:6px; text-align:center;}
+  .stat .n { font-size:14px; font-weight:800; color:#5E7B4F; }
+  .stat .l { font-size:7px; color:#7A8678; }
+  .list-row { display:flex; justify-content:space-between; font-size:8px; padding:3px 0; border-bottom:1px dotted #CDD6BF; color:#2F3A30;}
+  .rail { background:#ECEFE4; padding:10px; border-radius:6px; height:100%;}
+  .pick { text-align:center; font-size:13px; margin-top:8px; font-weight:600; }
+  @media (max-width:980px){ .pal-grid{ grid-template-columns:1fr; } }
+</style>
+
+<div class="pal-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:14px;">
+
+  <!-- A 门户/世界地图 -->
+  <div class="option" data-choice="portal" onclick="toggleSelect(this)" style="padding:0;background:transparent;">
+    <div class="wf">
+      <div class="wf-label">A · 门户 / 世界地图</div>
+      <div class="wf-body">
+        <div class="hero">
+          <div class="hero-name">🌱 我的科研小世界</div>
+          <div class="hero-q">「照料一座花园，慢慢长出枝叶」</div>
+          <div class="chip-row"><span class="chip">开放词汇</span><span class="chip">自监督</span><span class="chip">园丁型</span></div>
+        </div>
+        <div class="ent-grid">
+          <div class="ent"><div class="e-icon">📚</div>论文库</div>
+          <div class="ent"><div class="e-icon">🔍</div>arxiv</div>
+          <div class="ent"><div class="e-icon">📥</div>语雀</div>
+          <div class="ent"><div class="e-icon">💬</div>问答</div>
+          <div class="ent"><div class="e-icon">🕸</div>图谱</div>
+          <div class="ent"><div class="e-icon">📄</div>文档</div>
+        </div>
+        <div class="blk" style="margin-top:8px;padding:6px">最近入库 · DetCLIPv3 · DINOv3 …</div>
+      </div>
+    </div>
+    <div class="pick">A · 门户（身份英雄 + 6 个世界入口）</div>
+  </div>
+
+  <!-- B 仪表盘 -->
+  <div class="option" data-choice="dashboard" onclick="toggleSelect(this)" style="padding:0;background:transparent;">
+    <div class="wf">
+      <div class="wf-label">B · 研究仪表盘</div>
+      <div class="wf-body">
+        <div style="display:flex;gap:6px">
+          <div class="rail" style="width:42%">
+            <div class="hero-name">🌱 我</div>
+            <div class="hero-q">「照料一座花园…」</div>
+            <div class="chip-row" style="justify-content:flex-start;margin-top:6px"><span class="chip">开放词汇</span><span class="chip">自监督</span></div>
+          </div>
+          <div style="flex:1">
+            <div class="stat-row">
+              <div class="stat"><div class="n">51</div><div class="l">论文</div></div>
+              <div class="stat"><div class="n">128</div><div class="l">问答</div></div>
+              <div class="stat"><div class="n">2.3k</div><div class="l">图节点</div></div>
+            </div>
+            <div style="font-size:8px;color:#5E7B4F;font-weight:700;margin-bottom:2px">最近入库</div>
+            <div class="list-row"><span>DetCLIPv3</span><span>07-19</span></div>
+            <div class="list-row"><span>DINOv3</span><span>07-18</span></div>
+            <div class="list-row"><span>MDS-DETR</span><span>07-17</span></div>
+          </div>
+        </div>
+        <div class="blk" style="margin-top:8px;padding:5px">最近问答 · DINO→DINOv3 如何继承…</div>
+      </div>
+    </div>
+    <div class="pick">B · 仪表盘（左身份 + 右数字与动态）</div>
+  </div>
+
+  <!-- C 卷首手记 -->
+  <div class="option" data-choice="frontispiece" onclick="toggleSelect(this)" style="padding:0;background:transparent;">
+    <div class="wf">
+      <div class="wf-label">C · 卷首手记</div>
+      <div class="wf-body">
+        <div style="padding:14px 6px;text-align:center;border-bottom:1px solid #DCE3D2">
+          <div style="font-size:7px;letter-spacing:2px;color:#7A8678">学 习 宣 言</div>
+          <div style="font-size:11px;font-style:italic;color:#2F3A30;margin-top:6px;line-height:1.6">「研究像照料<br>一座花园，慢慢长出<br>属于自己的枝叶。」</div>
+        </div>
+        <div style="margin-top:8px;font-size:8px;line-height:1.6;color:#2F3A30">
+          我关注开放词汇目标检测与自监督视觉表征。相信慢而深的工作，相信把每篇论文当值得深交的人……
+        </div>
+        <div class="chip-row" style="justify-content:flex-start;margin-top:6px"><span class="chip">开放词汇</span><span class="chip">自监督</span><span class="chip">园丁型</span></div>
+        <div class="blk" style="margin-top:10px;padding:5px">→ 论文库 · arxiv · 语雀 · 问答 · 图谱 · 文档</div>
+      </div>
+    </div>
+    <div class="pick">C · 卷首（宣言为大，工具退为脚注）</div>
+  </div>
+
+</div>
+
+<p class="subtitle" style="margin-top:18px">A 偏"入口好看"，B 偏"每天用得着"，C 偏"像一本书的扉页、立此存照"。你更像哪种？</p>

@@ -9,7 +9,7 @@
   <!-- 右侧抽屉：包 TaskProgress 显示所有 kind 任务 -->
   <el-drawer v-model="drawer" title="任务进度" direction="rtl" size="400px" :close-on-click-modal="true">
     <TaskProgress :kinds="['yuque_import', 'upload', 'arxiv_download']" />
-    <div v-if="!activeCount && !doneCount" style="color:#909399;text-align:center;padding:20px">
+    <div v-if="!activeCount && !doneCount" style="color:var(--muted);text-align:center;padding:20px">
       暂无任务
     </div>
   </el-drawer>

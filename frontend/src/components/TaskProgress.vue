@@ -57,8 +57,8 @@ function yuqueResults(t: any) {
         <el-tag size="small" :type="t.kind==='upload'?'primary':(t.kind==='arxiv_download'?'warning':'success')">
           {{ t.kind === 'upload' ? '📤 上传' : (t.kind === 'arxiv_download' ? '🔍 arxiv 下载' : '📥 语雀导入') }}
         </el-tag>
-        <span v-if="t.label" style="font-size:12px;color:#909399;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ t.label }}</span>
-        <span style="font-size:13px;color:#606266;flex:1">{{ t.msg || t.stage }}</span>
+        <span v-if="t.label" style="font-size:12px;color:var(--muted);max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ t.label }}</span>
+        <span style="font-size:13px;color:var(--ink-2);flex:1">{{ t.msg || t.stage }}</span>
         <el-button text size="small" @click="clearTask(t.task_id)">清除</el-button>
       </div>
       <!-- 阶段步骤条：独立成行，中文短名，自适应抽屉宽度不截断 -->
@@ -69,32 +69,32 @@ function yuqueResults(t: any) {
       <!-- arxiv 下载入库清单 -->
       <div v-if="t.kind === 'arxiv_download' && t.status === 'done' && ingested(t).length"
         style="margin-top:8px;border-top:1px dashed #dcdfe6;padding-top:6px">
-        <div style="font-size:12px;color:#606266;margin-bottom:4px">
+        <div style="font-size:12px;color:var(--ink-2);margin-bottom:4px">
           已入库 {{ ingested(t).length }} 篇 →
-          <router-link to="/papers" style="color:#409eff">去论文库查看</router-link>
+          <router-link to="/papers" style="color:var(--accent)">去论文库查看</router-link>
         </div>
-        <div v-for="(r, i) in ingested(t)" :key="i" style="font-size:12px;margin:2px 0;color:#303133">
-          <router-link :to="`/papers`" style="color:#409eff">[{{ r.paper_id }}]</router-link>
-          {{ r.title || r.filename }}<span style="color:#909399"> · {{ r.chunks ?? 0 }} chunks</span>
+        <div v-for="(r, i) in ingested(t)" :key="i" style="font-size:12px;margin:2px 0;color:var(--ink)">
+          <router-link :to="`/papers`" style="color:var(--accent)">[{{ r.paper_id }}]</router-link>
+          {{ r.title || r.filename }}<span style="color:var(--muted)"> · {{ r.chunks ?? 0 }} chunks</span>
         </div>
       </div>
       <!-- yuque 导入清单（含 skipped/error） -->
       <div v-if="t.kind === 'yuque_import' && t.status === 'done' && yuqueResults(t).length"
         style="margin-top:8px;border-top:1px dashed #dcdfe6;padding-top:6px">
-        <div style="font-size:12px;color:#606266;margin-bottom:4px">
+        <div style="font-size:12px;color:var(--ink-2);margin-bottom:4px">
           处理 {{ yuqueResults(t).length }} 篇 →
-          <router-link to="/papers" style="color:#409eff">去论文库查看</router-link>
+          <router-link to="/papers" style="color:var(--accent)">去论文库查看</router-link>
         </div>
         <div v-for="(r, i) in yuqueResults(t)" :key="i" style="font-size:12px;margin:2px 0"
-             :style="{color: r.paper_id ? '#303133' : '#909399'}">
+             :style="{color: r.paper_id ? 'var(--ink)' : 'var(--muted)'}">
           <span v-if="r.paper_id">
-            <router-link :to="`/papers`" style="color:#409eff">[{{ r.paper_id }}]</router-link>
-            {{ r.title }}<span style="color:#909399"> · {{ r.chunks ?? 0 }} chunks</span>
+            <router-link :to="`/papers`" style="color:var(--accent)">[{{ r.paper_id }}]</router-link>
+            {{ r.title }}<span style="color:var(--muted)"> · {{ r.chunks ?? 0 }} chunks</span>
           </span>
           <span v-else>
             ⏭ {{ r.title || r.slug }}
             <el-tag size="small" type="info" style="margin-left:4px">跳过</el-tag>
-            <span style="color:#c0c4cc">{{ r.reason || r.error }}</span>
+            <span style="color:var(--muted)">{{ r.reason || r.error }}</span>
           </span>
         </div>
       </div>

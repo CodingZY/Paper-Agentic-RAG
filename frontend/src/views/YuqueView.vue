@@ -1,7 +1,7 @@
 <template>
   <div style="max-width:900px;margin:20px auto">
     <h2 class="pa-title-serif">语雀导入</h2>
-    <div v-if="scanLoading" style="color:#888">加载语雀导出…</div>
+    <div v-if="scanLoading" style="color:var(--muted)">加载语雀导出…</div>
     <el-collapse v-else v-model="activeBook" style="margin-top:12px">
       <el-collapse-item v-for="b in books" :key="b.file" :name="b.file">
         <template #title><b>{{ b.file }}</b>（{{ b.doc_count }} 篇）</template>
@@ -22,14 +22,14 @@
 
     <!-- 预检 + 确认弹窗 -->
     <el-dialog v-model="checkDlg" title="匹配确认" width="780px" :close-on-click-modal="false">
-      <div v-if="prechecking" style="text-align:center;color:#888;padding:20px">arxiv 检索中…</div>
+      <div v-if="prechecking" style="text-align:center;color:var(--muted);padding:20px">arxiv 检索中…</div>
       <div v-else>
-        <div v-for="(it, idx) in checkItems" :key="it.slug" style="margin:12px 0;border:1px solid #eee;padding:10px">
+        <div v-for="(it, idx) in checkItems" :key="it.slug" style="margin:12px 0;border:1px solid var(--border);padding:10px">
           <div>
             <el-tag :type="it.matched ? 'success' : 'danger'" size="small">{{ it.matched ? '✓匹配' : '⚠不符' }}</el-tag>
             <span style="margin-left:8px">语雀：{{ it.yuque_title }}</span>
           </div>
-          <div style="margin-top:6px;color:#666">arxiv 命中：{{ it.arxiv_title || '（未找到）' }} <span v-if="it.aid">[{{ it.aid }}]</span></div>
+          <div style="margin-top:6px;color:var(--muted)">arxiv 命中：{{ it.arxiv_title || '（未找到）' }} <span v-if="it.aid">[{{ it.aid }}]</span></div>
           <!-- 不符时纠错 -->
           <div v-if="!it.matched" style="margin-top:8px">
             <el-input v-model="it._query" placeholder="输入 arxiv id 或论文标题重搜" style="width:360px" />
@@ -38,7 +38,7 @@
           </div>
           <div style="margin-top:8px">
             <el-checkbox v-model="it._import">导入此篇</el-checkbox>
-            <span v-if="it._import && it.aid" style="margin-left:8px;color:#67c23a">将用 aid={{ it.aid }} 精确入库</span>
+            <span v-if="it._import && it.aid" style="margin-left:8px;color:var(--accent)">将用 aid={{ it.aid }} 精确入库</span>
           </div>
         </div>
       </div>
