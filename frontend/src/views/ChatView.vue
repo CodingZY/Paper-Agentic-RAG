@@ -68,7 +68,15 @@ async function send() {
           break
       }
     }, abort.signal, forceRefresh.value)
-    if (answer.value) hist.value.push({ q, a: answer.value })
+    if (answer.value) {
+      hist.value.push({ q, a: answer.value })
+      // 持久化最近 50 条，供首页"最近问答"
+      try {
+        const prev = JSON.parse(localStorage.getItem('pa:chat:hist') || '[]') as { q: string; a: string }[]
+        prev.push({ q, a: answer.value })
+        localStorage.setItem('pa:chat:hist', JSON.stringify(prev.slice(-50)))
+      } catch { /* 静默 */ }
+    }
   } catch (e: any) {
     error.value = e?.message || String(e)
     ElMessage.error('问答失败：' + error.value)
@@ -97,7 +105,7 @@ async function saveAsDoc() {
 
 <template>
   <div style="display:flex;flex-direction:column;height:100%">
-    <div style="padding:12px;border-bottom:1px solid #ebeef5">
+    <div style="padding:12px;border-bottom:1px solid var(--border);background:var(--surface)">
       <div style="display:flex;gap:8px">
         <el-input v-model="question" type="textarea" :rows="2"
           placeholder="提问…（领域脉络 / 单篇拆解 / 多篇对比 / 推理继承）"
@@ -118,13 +126,13 @@ async function saveAsDoc() {
       <!-- 逐节点实时进度（LangGraph app.stream） -->
       <div v-if="asking || nodeSteps.length" style="margin-bottom:10px">
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-          <span style="font-size:13px;color:#606266">检索流程：</span>
+          <span style="font-size:13px;color:var(--ink-2)">检索流程：</span>
           <el-tag v-for="n in NODES" :key="n" size="small"
             :type="nodeSteps.includes(n) ? (n==='generator'?'success':'primary') : 'info'"
             :effect="nodeSteps.includes(n) ? 'dark' : 'plain'">
             {{ NODE_LABEL[n] }}
           </el-tag>
-          <span v-if="asking" style="color:#409eff;font-size:13px">⏳ {{ progress }}</span>
+          <span v-if="asking" style="color:var(--accent);font-size:13px">⏳ {{ progress }}</span>
           <el-tag v-if="liveHits != null" size="small" type="warning">本地命中 {{ liveHits }} 篇</el-tag>
         </div>
       </div>
@@ -138,7 +146,7 @@ async function saveAsDoc() {
       <!-- trace（T5.4 可观测） -->
       <el-collapse v-if="trace">
         <el-collapse-item title="检索 trace" name="t">
-          <div style="font-size:13px;color:#606266">
+          <div style="font-size:13px;color:var(--ink-2)">
             场景：<el-tag size="small">{{ trace.scenario || '—' }}</el-tag>
             <span style="margin-left:12px">本地命中：{{ trace.local_hits ?? '—' }}</span>
             <span v-if="trace.arxiv_triggered!==undefined" style="margin-left:12px">
@@ -149,29 +157,29 @@ async function saveAsDoc() {
             </span>
             <a v-if="trace.trace_url" :href="trace.trace_url" target="_blank" style="margin-left:12px;font-size:12px">在 langfuse 查看 →</a>
           </div>
-          <pre v-if="trace.spans?.length" style="font-size:11px;background:#f5f7fa;padding:8px;margin-top:8px;max-height:200px;overflow:auto">{{ JSON.stringify(trace.spans, null, 2) }}</pre>
+          <pre v-if="trace.spans?.length" style="font-size:11px;background:var(--surface-2);padding:8px;margin-top:8px;max-height:200px;overflow:auto">{{ JSON.stringify(trace.spans, null, 2) }}</pre>
         </el-collapse-item>
       </el-collapse>
 
       <!-- 答案 -->
       <div v-if="answer" class="md-body" v-html="renderMd(answer)" />
-      <div v-if="error" style="color:#f56c6c;margin-top:8px">⚠ {{ error }}</div>
+      <div v-if="error" style="color:var(--danger);margin-top:8px">⚠ {{ error }}</div>
 
       <!-- 引用块 -->
-      <div v-if="citations.length" style="margin-top:16px;border-top:1px solid #ebeef5;padding-top:8px">
+      <div v-if="citations.length" style="margin-top:16px;border-top:1px solid var(--border);padding-top:8px">
         <h4>引用</h4>
         <div v-for="c in citations" :key="c.paper_id" style="font-size:13px;margin:2px 0">
-          [{{ c.paper_id }}] {{ c.title }} <span style="color:#909399">({{ c.year || '—' }})</span>
+          [{{ c.paper_id }}] {{ c.title }} <span style="color:var(--muted)">({{ c.year || '—' }})</span>
         </div>
       </div>
 
-      <div v-if="source" style="margin-top:12px;font-size:12px;color:#909399">
+      <div v-if="source" style="margin-top:12px;font-size:12px;color:var(--muted)">
         来源：{{ source }}<span v-if="answer" style="margin-left:12px">
           <el-button size="small" text type="primary" @click="saveAsDoc">保存为文档</el-button>
         </span>
       </div>
 
-      <div v-if="!asking && !answer && hist.length===0" style="color:#c0c4cc;text-align:center;padding:60px">
+      <div v-if="!asking && !answer && hist.length===0" style="color:var(--muted);text-align:center;padding:60px">
         输入问题后发送，答案会流式显示在此。Ctrl+Enter 快速发送。
       </div>
 
@@ -179,7 +187,7 @@ async function saveAsDoc() {
       <div v-if="hist.length" style="margin-top:24px">
         <h4>历史</h4>
         <div v-for="(h,i) in hist" :key="i" style="margin-bottom:12px">
-          <div style="color:#409eff">Q：{{ h.q }}</div>
+          <div style="color:var(--accent)">Q：{{ h.q }}</div>
           <div class="md-body" v-html="renderMd(h.a)" />
         </div>
       </div>
@@ -191,8 +199,8 @@ async function saveAsDoc() {
 .md-body :deep(h1),
 .md-body :deep(h2) { margin: 12px 0 8px; }
 .md-body :deep(p) { line-height: 1.7; margin: 6px 0; }
-.md-body :deep(code) { background: #f5f7fa; padding: 1px 4px; border-radius: 3px; font-size: 13px; }
-.md-body :deep(pre) { background: #f5f7fa; padding: 8px; border-radius: 4px; overflow: auto; }
+.md-body :deep(code) { background: var(--surface-2); padding: 1px 4px; border-radius: 3px; font-size: 13px; }
+.md-body :deep(pre) { background: var(--surface-2); padding: 8px; border-radius: 4px; overflow: auto; }
 .md-body :deep(table) { border-collapse: collapse; }
-.md-body :deep(td), .md-body :deep(th) { border: 1px solid #ebeef5; padding: 4px 8px; }
+.md-body :deep(td), .md-body :deep(th) { border: 1px solid var(--border); padding: 4px 8px; }
 </style>
