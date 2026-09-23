@@ -1,4 +1,26 @@
 在conda activate agent_env环境下完成测试和开发
+# 效果展示
+<img width="2864" height="1536" alt="5c36741d3714cf66b623481e776ee15f" src="https://github.com/user-attachments/assets/7b3c8c96-5aa4-4d07-a174-28f4eda302a7" />
+
+<img width="2864" height="1536" alt="689c129456155c404a0970f0c49ce21a" src="https://github.com/user-attachments/assets/5452de8d-b653-47d8-a9d0-9dd9fa05b07e" />
+
+<img width="2864" height="1536" alt="cb6a364cddfa550299eb7387c3e2b5d3" src="https://github.com/user-attachments/assets/637a3106-ae43-45d5-9128-2d15d24ffd8a" />
+
+<img width="2864" height="1536" alt="8e1d615dae48d3d5a4a00fd33f16b8a7" src="https://github.com/user-attachments/assets/0af2efb5-cf15-4755-86e4-1e944f35ee34" />
+
+<img width="2864" height="1536" alt="9f3351ba4beaf99e6f37aa8e33ea80a5" src="https://github.com/user-attachments/assets/144b09cd-9fa0-49d7-8f23-1b40c22a1d0f" />
+
+<img width="2864" height="1536" alt="b12c066703e9e9683f4daa8a6f213586" src="https://github.com/user-attachments/assets/5160b299-5eeb-4da6-aeeb-462b8736dd59" />
+
+<img width="2864" height="1536" alt="3149ebde1c8c93178e9f58ead8c15e9f" src="https://github.com/user-attachments/assets/3cb574d2-fa9c-48aa-885e-e006c16971e6" />
+
+<img width="2864" height="1536" alt="e8c8692958d91302f30fb8eb20dcc328" src="https://github.com/user-attachments/assets/5eda8c92-55c0-4b2a-98ae-004f7a536c43" />
+
+<img width="2864" height="1536" alt="9df472e9bc0374745dda58efcc4d12f1" src="https://github.com/user-attachments/assets/71b8086c-baf9-4dce-ab99-d062b22664de" />
+
+
+
+
 # paper agent
 在AAA_zy\paper_agent实现个人研究助手(单用户)
 知识库检索、联网检索顶会arxiv。实现领域脉络、复现指导、创新点挖掘、实验设计，生成的综述/创新方案/实验设计保存为md文档存储在AAA_zy\paper_agent\output，可在前界面可视化管理。
